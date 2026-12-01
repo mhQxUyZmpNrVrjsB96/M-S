@@ -185,6 +185,8 @@ export interface RestockSession {
   coffeeCounterPrevious?: number; // Lettura contatore precedente
   coffeeCounterCurrent?: number; // Lettura contatore inserita
   coffeeDispenses?: number; // Erogazioni effettuate (differenza)
+  periodId?: string; // ID mese contabile (es. '2026-11')
+  isMonthEndClosing?: boolean; // True se generata da inventario/chiusura fine mese
 }
 
 export interface RouteStop {
@@ -340,3 +342,89 @@ export interface SaveCheckpoint {
     historyCount: number;
   };
 }
+
+export interface AccountingPeriod {
+  id: string; // es. '2026-11'
+  year: number;
+  month: number; // 1..12
+  label: string; // es. 'Novembre 2026'
+  openedAt: string; // ISO timestamp
+  status: 'open' | 'closed';
+}
+
+export interface MonthlyProductSummary {
+  productId: string;
+  productName: string;
+  category: ProductCategory;
+  machineNames: string[];
+  spiralLabels: string[];
+  unitsSold: number;
+  unitsRemoved: number;
+  revenue: number;
+  cost: number;
+  removedLoss: number;
+  profit: number;
+  marginPct: number;
+  closingMachineStock: number;
+  closingWarehouseStock: number;
+}
+
+export interface MonthlyMachineSummary {
+  machineId: string;
+  machineCode: string;
+  machineName: string;
+  machineType: VendingMachine['type'];
+  unitsSold: number;
+  revenue: number;
+  cost: number;
+  removedLoss: number;
+  profit: number;
+  closingTotalStock: number;
+  sessionsCount: number;
+  coffeeDispenses?: number;
+}
+
+export interface MonthlyClosureReport {
+  id: string;
+  periodId: string; // es. '2026-11'
+  year: number;
+  month: number;
+  label: string; // es. 'Novembre 2026'
+  openedAt: string;
+  closedAt: string;
+  notes?: string;
+  totalUnitsSold: number;
+  totalUnitsRemoved: number;
+  totalRevenue: number;
+  totalCost: number;
+  totalRemovedLoss: number;
+  grossProfit: number;
+  fixedCostsMonthlyEstimate: number;
+  netProfitAfterFixedCosts: number;
+  warehouseClosingUnits: number;
+  warehouseClosingValue: number;
+  machinesClosingUnits: number;
+  sessionsCount: number;
+  closingSessionIds: string[];
+  machineSummaries: MonthlyMachineSummary[];
+  productSummaries: MonthlyProductSummary[];
+  preClosureBackupCheckpointId?: string;
+}
+
+export interface MonthEndSlotCountInput {
+  slotId: string;
+  countedRemaining: number;
+  addedStock: number;
+  unitsRemoved?: number;
+  returnToWarehouse?: boolean;
+}
+
+export interface MonthEndMachineClosingInput {
+  machineId: string;
+  slots?: MonthEndSlotCountInput[];
+  coffeeCounterCurrent?: number;
+  coffeeAverageCupPrice?: number;
+  coffeeEstimatedCostPerCup?: number;
+  notes?: string;
+}
+

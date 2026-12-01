@@ -33,6 +33,7 @@ import { ExpirationsManager } from '../ExpirationsManager';
 import { SpiralsFinancialMonitor } from '../SpiralsFinancialMonitor';
 import { AnalyticsDashboard } from '../AnalyticsDashboard';
 import { FixedCostsManager } from '../FixedCostsManager';
+import { MonthlyClosureView } from '../MonthlyClosureView';
 
 interface MobileAppLayoutProps {
   currentTab: NavTab;
@@ -232,6 +233,11 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
         {currentTab === 'fixed_costs' && (
           <div className="space-y-4">
             <FixedCostsManager />
+          </div>
+        )}
+        {currentTab === 'monthly_closure' && (
+          <div className="space-y-4">
+            <MonthlyClosureView />
           </div>
         )}
         {currentTab === 'products' && (

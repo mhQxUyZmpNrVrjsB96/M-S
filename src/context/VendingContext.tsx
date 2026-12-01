@@ -17,12 +17,22 @@ import {
   TrackedSpiralRecord,
   ProductCategory,
   CoffeeDosagePreset,
-  SaveCheckpoint
+  SaveCheckpoint,
+  AccountingPeriod,
+  MonthlyClosureReport,
+  MonthEndMachineClosingInput
 } from '../types';
 import { INITIAL_MACHINES, INITIAL_PRODUCTS, INITIAL_RESTOCK_HISTORY, INITIAL_PURCHASES, DEFAULT_FIXED_COSTS, DEFAULT_COFFEE_DOSAGE_PRESETS } from '../data/initialData';
 import { BACKUP_PREVIOUS_SOLUTION } from '../data/savedSolutionBackup';
 import { calculateMachineStatus, consumeSlotFifo, calculateFifoLoadPlan, appendLoadedBatches, getSlotActiveCost, sortSlotsByNumericOrder, compareSlotLabelsNumeric, oggiLocale, costoUnitarioLotto, roundUnitCost } from '../utils/vendingUtils';
 import { parseExpiryFromText } from '../utils/expiryUtils';
+import {
+  buildMonthlyAggregatedMetrics,
+  createAccountingPeriod,
+  getDefaultActivePeriod,
+  getNextMonth,
+  getSessionsForPeriod,
+} from '../utils/monthlyPeriodUtils';
 import { isSupabaseConfigured, saveCustomSupabaseCredentials, getActiveSupabaseUrl } from '../lib/supabase';
 import {
   loadAllFromSupabase,
@@ -115,6 +125,7 @@ interface VendingContextType {
   closeRestockModal: () => void;
   recordRestock: (session: Omit<RestockSession, 'id' | 'timestamp'>) => SaveCheckpoint;
   addPurchase: (input: CreatePurchaseInput) => void;
+  addMultiplePurchases: (inputs: CreatePurchaseInput[]) => void;
   updatePurchase: (batchId: string, updates: UpdatePurchaseInput) => void;
   deletePurchase: (id: string) => void;
   updateBatchUnits: (batchId: string, newRemainingUnits: number) => void;
@@ -222,6 +233,17 @@ interface VendingContextType {
   loadFromSupabaseCloud: () => Promise<boolean>;
   storageSaveError: boolean;
   lastSaveSucceeded: boolean;
+  // Apertura / Chiusura Mese Contabile e Storico Mensile
+  activePeriod: AccountingPeriod;
+  monthlyClosures: MonthlyClosureReport[];
+  openAccountingPeriod: (year: number, month: number) => void;
+  closeAccountingMonth: (params: {
+    machineClosings: MonthEndMachineClosingInput[];
+    notes?: string;
+    nextYear?: number;
+    nextMonth?: number;
+  }) => MonthlyClosureReport;
+  reopenLastClosedMonth: () => { success: boolean; message: string };
 }
 
 const STORAGE_KEYS = {
@@ -233,6 +255,8 @@ const STORAGE_KEYS = {
   FIXED_COSTS: 'vending_fixed_costs_v9_clean_zero_empty',
   TRACKED_SPIRALS: 'vending_tracked_spirals_v9_clean_zero_empty',
   DOSAGE_PRESETS: 'vending_dosage_presets_v1',
+  ACTIVE_PERIOD: 'vending_active_accounting_period_v1',
+  MONTHLY_CLOSURES: 'vending_monthly_closures_v1',
   LAST_BACKUP: 'vending_last_manual_backup_json',
   LAST_RESTOCK_AUTOSAVE: 'vending_last_restock_autosave_v1',
   CHECKPOINTS: 'vending_saved_checkpoints_v1',
@@ -426,6 +450,35 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       console.error('Error loading saved dosage presets', e);
     }
     return DEFAULT_COFFEE_DOSAGE_PRESETS;
+  });
+
+  // Mese contabile aperto e storico chiusure mensili
+  const [activePeriod, setActivePeriod] = useState<AccountingPeriod>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.ACTIVE_PERIOD);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed.id === 'string' && typeof parsed.year === 'number' && typeof parsed.month === 'number') {
+          return parsed;
+        }
+      }
+    } catch (e) {
+      console.error('Error loading active accounting period', e);
+    }
+    return getDefaultActivePeriod();
+  });
+
+  const [monthlyClosures, setMonthlyClosures] = useState<MonthlyClosureReport[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.MONTHLY_CLOSURES);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (e) {
+      console.error('Error loading monthly closures', e);
+    }
+    return [];
   });
 
   const [activeModalMachineId, setActiveModalMachineId] = useState<string | null>(null);
@@ -863,6 +916,14 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     safeSetItem(STORAGE_KEYS.DOSAGE_PRESETS, JSON.stringify(dosagePresets));
   }, [dosagePresets, safeSetItem]);
 
+  useEffect(() => {
+    safeSetItem(STORAGE_KEYS.ACTIVE_PERIOD, JSON.stringify(activePeriod));
+  }, [activePeriod, safeSetItem]);
+
+  useEffect(() => {
+    safeSetItem(STORAGE_KEYS.MONTHLY_CLOSURES, JSON.stringify(monthlyClosures));
+  }, [monthlyClosures, safeSetItem]);
+
   // Tracciamento automatico e persistente di ogni singola spirale (attiva o chiusa)
   useEffect(() => {
     // 1. Calcola dati finanziari aggregati per ogni (machineId, slotId) dallo storico ricariche
@@ -1163,6 +1224,139 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         };
         return [...prev, newP];
       }
+    });
+  };
+
+  // Inserimento atomico di una fattura con più prodotti (crea un lotto indipendente per ogni prodotto in un solo passaggio)
+  const addMultiplePurchases = (inputs: CreatePurchaseInput[]) => {
+    const validInputs = inputs.filter(inp => (Number(inp.packageCount) || 0) * (Number(inp.unitsPerPackage) || 0) > 0);
+    if (validInputs.length === 0) return;
+
+    const firstInvoiceRef = validInputs[0].invoiceRef?.trim();
+    const firstSupplier = validInputs[0].supplier?.trim() || 'Fornitore Principale';
+    const summaryLabel = firstInvoiceRef
+      ? `Fattura ${firstInvoiceRef} (${firstSupplier}) — ${validInputs.length} ${validInputs.length === 1 ? 'prodotto' : 'prodotti'}`
+      : `Fattura ${firstSupplier} — ${validInputs.length} ${validInputs.length === 1 ? 'prodotto' : 'prodotti'}`;
+
+    savePreviousStateBackup(`Carico ${summaryLabel}`);
+    pushUndoSnapshot(`Carico ${summaryLabel}`);
+
+    const baseTs = Date.now();
+    const dateSlug = oggiLocale().slice(2).replace(/-/g, '');
+    const baseRand = Math.floor(Math.random() * 800 + 100);
+
+    const createdBatches: PurchaseBatch[] = validInputs.map((input, idx) => {
+      const totalUnits = input.packageCount * input.unitsPerPackage;
+      const prod = products.find(p => p.id === input.productId);
+      const prodName = prod ? prod.name : (input.productName || 'Prodotto');
+
+      let totalTaxable = 0;
+      let totalGross = 0;
+      const isWithoutVat = input.isPriceWithoutVat !== false;
+
+      if (input.priceInputType === 'per_pezzo') {
+        if (isWithoutVat) {
+          totalTaxable = input.inputPrice * totalUnits;
+          totalGross = totalTaxable * (1 + input.vatRate / 100);
+        } else {
+          totalGross = input.inputPrice * totalUnits;
+          totalTaxable = totalGross / (1 + input.vatRate / 100);
+        }
+      } else if (input.priceInputType === 'per_confezione') {
+        if (isWithoutVat) {
+          totalTaxable = input.inputPrice * input.packageCount;
+          totalGross = totalTaxable * (1 + input.vatRate / 100);
+        } else {
+          totalGross = input.inputPrice * input.packageCount;
+          totalTaxable = totalGross / (1 + input.vatRate / 100);
+        }
+      } else {
+        if (isWithoutVat) {
+          totalTaxable = input.inputPrice;
+          totalGross = totalTaxable * (1 + input.vatRate / 100);
+        } else {
+          totalGross = input.inputPrice;
+          totalTaxable = totalGross / (1 + input.vatRate / 100);
+        }
+      }
+
+      const totalVat = Math.max(0, totalGross - totalTaxable);
+      const unitCostNet = roundUnitCost(totalTaxable / totalUnits);
+      const unitCostWithVat = roundUnitCost(totalGross / totalUnits);
+      const costBasis = input.costBasisUsed || 'ivato';
+      const batchCode = input.batchNumber?.trim() || `LOT-${dateSlug}-${baseRand + idx}`;
+      const purchaseDate = input.date ? new Date(input.date).toISOString() : new Date().toISOString();
+
+      return {
+        id: `purch-${baseTs}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+        date: purchaseDate,
+        batchNumber: batchCode,
+        productId: input.productId,
+        productName: prodName,
+        supplier: input.supplier.trim() || 'Fornitore Principale',
+        packageCount: input.packageCount,
+        unitsPerPackage: input.unitsPerPackage,
+        totalUnits,
+        remainingUnits: totalUnits,
+        priceInputType: input.priceInputType,
+        isPriceWithoutVat: isWithoutVat,
+        inputPrice: input.inputPrice,
+        vatRate: input.vatRate,
+        totalTaxable: Number(totalTaxable.toFixed(2)),
+        totalVat: Number(totalVat.toFixed(2)),
+        totalGross: Number(totalGross.toFixed(2)),
+        unitCostNet,
+        unitCostWithVat,
+        costBasisUsed: costBasis,
+        invoiceRef: input.invoiceRef?.trim(),
+        notes: input.notes?.trim(),
+        expiryDate: parseExpiryFromText(input.notes, input.expiryDate) || undefined,
+      };
+    });
+
+    const nextPurchases = [...createdBatches, ...purchases];
+    setPurchases(nextPurchases);
+
+    const affectedProductIds = Array.from(new Set(createdBatches.map(b => b.productId)));
+
+    setProducts(prev => {
+      const updated = prev.map(p => {
+        if (!affectedProductIds.includes(p.id)) return p;
+        const activeFifo = getActiveFifoBatch(p.id, nextPurchases);
+        const fallbackBatch = createdBatches.find(b => b.productId === p.id);
+        const activeCost = activeFifo
+          ? costoUnitarioLotto(activeFifo)
+          : (fallbackBatch ? costoUnitarioLotto(fallbackBatch) : p.unitCost);
+        const totalStock = calculateProductWarehouseStock(p.id, nextPurchases);
+        return {
+          ...p,
+          unitCost: roundUnitCost(activeCost),
+          activeBatchId: activeFifo?.id || fallbackBatch?.id || p.activeBatchId,
+          warehouseStock: totalStock,
+        };
+      });
+
+      const existingIds = new Set(prev.map(p => p.id));
+      const newProductsToAdd: Product[] = [];
+      for (const prodId of affectedProductIds) {
+        if (existingIds.has(prodId)) continue;
+        const batch = createdBatches.find(b => b.productId === prodId);
+        if (!batch) continue;
+        const activeFifo = getActiveFifoBatch(prodId, nextPurchases);
+        const activeCost = activeFifo ? costoUnitarioLotto(activeFifo) : costoUnitarioLotto(batch);
+        newProductsToAdd.push({
+          id: prodId,
+          name: batch.productName,
+          category: 'bevande_fredde',
+          defaultPrice: 1.0,
+          unitCost: roundUnitCost(activeCost),
+          activeBatchId: activeFifo?.id || batch.id,
+          warehouseStock: calculateProductWarehouseStock(prodId, nextPurchases),
+          unit: 'pz',
+        });
+      }
+
+      return newProductsToAdd.length > 0 ? [...updated, ...newProductsToAdd] : updated;
     });
   };
 
@@ -1682,6 +1876,7 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       totalProfit,
       totalSold,
       totalRemovedLoss: totalRemovedLoss > 0 ? totalRemovedLoss : undefined,
+      periodId: sessionData.periodId || activePeriod.id,
     };
 
     // 1. Aggiorna scorte e coda lotti della macchina interessata
@@ -2591,6 +2786,334 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setMachines(prev => [...prev, machine]);
   };
 
+  // Apertura / cambio manuale del mese contabile corrente (es. per chiudere il mese appena trascorso)
+  const openAccountingPeriod = useCallback((year: number, month: number) => {
+    const nextPeriod = createAccountingPeriod(year, month);
+    setActivePeriod(nextPeriod);
+    safeSetItem(STORAGE_KEYS.ACTIVE_PERIOD, JSON.stringify(nextPeriod));
+  }, [safeSetItem]);
+
+  // Chiusura atomica del mese contabile: registra inventario finale di tutte le spirali, genera report congelato e apre il mese successivo
+  const closeAccountingMonth = useCallback((params: {
+    machineClosings: MonthEndMachineClosingInput[];
+    notes?: string;
+    nextYear?: number;
+    nextMonth?: number;
+  }): MonthlyClosureReport => {
+    const preClosureCheckpoint = savePreviousStateBackup(`Pre-Chiusura Mese ${activePeriod.label}`);
+    pushUndoSnapshot(`Chiusura Mese ${activePeriod.label}`);
+
+    const closedAt = new Date().toISOString();
+    let workingMachines = [...machines];
+    let workingPurchases = [...purchases];
+    const closingSessions: RestockSession[] = [];
+
+    for (let mIdx = 0; mIdx < params.machineClosings.length; mIdx++) {
+      const mc = params.machineClosings[mIdx];
+      const machine = workingMachines.find(m => m.id === mc.machineId);
+      if (!machine) continue;
+
+      if (machine.type === 'caffe_calde') {
+        const prevCounter = machine.coffeeCounterCurrent ?? machine.coffeeCounterLastRestock ?? 0;
+        const currCounter = typeof mc.coffeeCounterCurrent === 'number'
+          ? Math.max(prevCounter, mc.coffeeCounterCurrent)
+          : prevCounter;
+        const dispenses = Math.max(0, currCounter - prevCounter);
+
+        if (dispenses > 0) {
+          const avgPrice = typeof mc.coffeeAverageCupPrice === 'number' && mc.coffeeAverageCupPrice > 0
+            ? mc.coffeeAverageCupPrice
+            : 0.6;
+          const estCostPerCup = typeof mc.coffeeEstimatedCostPerCup === 'number' && mc.coffeeEstimatedCostPerCup >= 0
+            ? mc.coffeeEstimatedCostPerCup
+            : 0.12;
+          const rev = Number((dispenses * avgPrice).toFixed(2));
+          const cst = Number((dispenses * estCostPerCup).toFixed(2));
+          const prof = Number((rev - cst).toFixed(2));
+
+          closingSessions.push({
+            id: `restock-close-${Date.now()}-${mIdx}`,
+            machineId: machine.id,
+            machineName: machine.name,
+            machineCode: machine.code,
+            timestamp: closedAt,
+            items: [],
+            totalSold: dispenses,
+            totalRevenue: rev,
+            totalCost: cst,
+            totalProfit: prof,
+            operatorNotes: mc.notes?.trim() || `Chiusura mese ${activePeriod.label} (contatore battute)`,
+            coffeeCounterPrevious: prevCounter,
+            coffeeCounterCurrent: currCounter,
+            coffeeDispenses: dispenses,
+            periodId: activePeriod.id,
+            isMonthEndClosing: true,
+          });
+
+          workingMachines = workingMachines.map(m =>
+            m.id !== machine.id
+              ? m
+              : {
+                  ...m,
+                  coffeeCounterLastRestock: currCounter,
+                  coffeeCounterCurrent: currCounter,
+                  lastRestockDate: closedAt,
+                }
+          );
+        }
+        continue;
+      }
+
+      const slotInputs = mc.slots || [];
+      const processedItems: (RestockItemRecord & { _finalSlotBatches?: SlotLoadedBatch[] })[] = [];
+
+      for (const sInput of slotInputs) {
+        const slot = machine.slots.find(s => s.id === sInput.slotId);
+        if (!slot) continue;
+
+        const prod = products.find(p => p.id === slot.productId);
+        const prevStock = typeof slot.lastRestockStock === 'number' ? slot.lastRestockStock : slot.currentStock;
+        const counted = Math.max(0, Math.round(sInput.countedRemaining));
+        const unitsRemoved = Math.max(0, Math.min(Math.round(sInput.unitsRemoved || 0), Math.max(0, prevStock - counted)));
+        const unitsSold = Math.max(0, prevStock - counted - unitsRemoved);
+        const addedStock = Math.max(0, Math.round(sInput.addedStock || 0));
+        const newStock = counted + addedStock;
+
+        // Salva l'item solo se c'è una vendita, una rimozione o una carica (oppure se lo stock cambia)
+        if (unitsSold === 0 && unitsRemoved === 0 && addedStock === 0 && counted === prevStock) {
+          continue;
+        }
+
+        const activeCostInfo = getSlotActiveCost(slot, prod, workingPurchases);
+        const fallbackCost = activeCostInfo.unitCost || (prod ? prod.unitCost : 0) || 0;
+
+        const fifoConsumption = consumeSlotFifo(slot, unitsSold, fallbackCost);
+        let loadPlanAllocations: any[] = [];
+        let finalSlotBatches = fifoConsumption.remainingBatches;
+
+        if (addedStock > 0) {
+          const loadPlan = calculateFifoLoadPlan(slot.productId, addedStock, workingPurchases, fallbackCost);
+          loadPlanAllocations = loadPlan.allocations;
+
+          for (const alloc of loadPlan.allocations) {
+            workingPurchases = workingPurchases.map(p =>
+              p.id === alloc.batchId ? { ...p, remainingUnits: Math.max(0, p.remainingUnits - alloc.quantity) } : p
+            );
+          }
+
+          finalSlotBatches = appendLoadedBatches(
+            finalSlotBatches,
+            loadPlan.allocations,
+            fallbackCost,
+            loadPlan.unallocatedUnits,
+            workingPurchases
+          );
+        }
+
+        let removedLoss = 0;
+        if (unitsRemoved > 0) {
+          let remainingToRemove = unitsRemoved;
+          const cleanedBatches: SlotLoadedBatch[] = [];
+          const removedDetails: RestockItemBatchConsumption[] = [];
+
+          for (const b of finalSlotBatches) {
+            if (remainingToRemove <= 0) {
+              cleanedBatches.push(b);
+            } else if (b.units <= remainingToRemove) {
+              removedDetails.push({
+                batchId: b.batchId,
+                batchNumber: b.batchNumber,
+                invoiceRef: b.invoiceRef,
+                units: b.units,
+                unitCost: b.unitCost,
+                totalCost: Number((b.units * b.unitCost).toFixed(2)),
+              });
+              remainingToRemove -= b.units;
+            } else {
+              removedDetails.push({
+                batchId: b.batchId,
+                batchNumber: b.batchNumber,
+                invoiceRef: b.invoiceRef,
+                units: remainingToRemove,
+                unitCost: b.unitCost,
+                totalCost: Number((remainingToRemove * b.unitCost).toFixed(2)),
+              });
+              cleanedBatches.push({ ...b, units: b.units - remainingToRemove });
+              remainingToRemove = 0;
+            }
+          }
+          if (remainingToRemove > 0) {
+            removedDetails.push({
+              units: remainingToRemove,
+              unitCost: fallbackCost,
+              totalCost: Number((remainingToRemove * fallbackCost).toFixed(2)),
+            });
+          }
+          finalSlotBatches = cleanedBatches;
+
+          if (sInput.returnToWarehouse) {
+            for (const rem of removedDetails) {
+              if (rem.batchId && workingPurchases.some(p => p.id === rem.batchId)) {
+                workingPurchases = workingPurchases.map(p =>
+                  p.id === rem.batchId ? { ...p, remainingUnits: p.remainingUnits + rem.units } : p
+                );
+              }
+            }
+          } else {
+            removedLoss = Number(removedDetails.reduce((s, r) => s + r.totalCost, 0).toFixed(2));
+          }
+        }
+
+        const salePrice = slot.salePrice;
+        const revenue = Number((unitsSold * salePrice).toFixed(2));
+        const cost = fifoConsumption.costOfSold;
+        const profit = Number((revenue - cost - removedLoss).toFixed(2));
+
+        processedItems.push({
+          slotId: slot.id,
+          slotLabel: slot.label,
+          productId: slot.productId,
+          productName: prod?.name || 'Prodotto',
+          batchId: finalSlotBatches[0]?.batchId || activeCostInfo.batchId,
+          batchNumber: finalSlotBatches[0]?.batchNumber || slot.activeBatchNumber,
+          previousStock: prevStock,
+          countedRemaining: counted,
+          unitsSold,
+          unitsRemoved: unitsRemoved > 0 ? unitsRemoved : undefined,
+          returnToWarehouse: sInput.returnToWarehouse,
+          salePrice,
+          unitCost: fifoConsumption.avgUnitCost,
+          revenue,
+          cost,
+          profit,
+          addedStock,
+          newStock,
+          removedLoss: removedLoss > 0 ? removedLoss : undefined,
+          batchConsumptions: fifoConsumption.consumptions,
+          loadedAllocations: loadPlanAllocations,
+          _finalSlotBatches: finalSlotBatches,
+        });
+      }
+
+      if (processedItems.length > 0) {
+        const totalRevenue = Number(processedItems.reduce((s, i) => s + i.revenue, 0).toFixed(2));
+        const totalCost = Number(processedItems.reduce((s, i) => s + i.cost, 0).toFixed(2));
+        const totalRemovedLoss = Number(processedItems.reduce((s, i) => s + (i.removedLoss || 0), 0).toFixed(2));
+        const totalProfit = Number((totalRevenue - totalCost - totalRemovedLoss).toFixed(2));
+        const totalSold = processedItems.reduce((s, i) => s + i.unitsSold, 0);
+
+        closingSessions.push({
+          id: `restock-close-${Date.now()}-${mIdx}`,
+          machineId: machine.id,
+          machineName: machine.name,
+          machineCode: machine.code,
+          timestamp: closedAt,
+          items: processedItems.map(({ _finalSlotBatches, ...cleanItem }) => cleanItem),
+          totalSold,
+          totalRevenue,
+          totalCost,
+          totalProfit,
+          totalRemovedLoss: totalRemovedLoss > 0 ? totalRemovedLoss : undefined,
+          operatorNotes: mc.notes?.trim() || `Inventario chiusura mese ${activePeriod.label}`,
+          periodId: activePeriod.id,
+          isMonthEndClosing: true,
+        });
+
+        workingMachines = workingMachines.map(m => {
+          if (m.id !== machine.id) return m;
+          const updatedSlots = m.slots.map(slot => {
+            const rec = processedItems.find(i => i.slotId === slot.id);
+            if (!rec) return slot;
+            const finalBatches = rec._finalSlotBatches || slot.loadedBatches;
+            return {
+              ...slot,
+              currentStock: rec.newStock,
+              lastRestockStock: rec.newStock,
+              loadedBatches: finalBatches,
+              activeBatchNumber: finalBatches?.[0]?.batchNumber || slot.activeBatchNumber,
+            };
+          });
+          const nextMachine: VendingMachine = {
+            ...m,
+            slots: updatedSlots,
+            lastRestockDate: closedAt,
+          };
+          nextMachine.status = calculateMachineStatus(nextMachine);
+          return nextMachine;
+        });
+      }
+    }
+
+    // Aggiorna stock magazzino prodotti in base agli scarichi effettuati in chiusura
+    const updatedProducts = products.map(p => {
+      const matchingBatches = workingPurchases.filter(b => b.productId === p.id);
+      const totalStock = matchingBatches.reduce((sum, b) => sum + Math.max(0, b.remainingUnits), 0);
+      const activeFifo = getActiveFifoBatch(p.id, workingPurchases);
+      const activeCost = activeFifo ? costoUnitarioLotto(activeFifo) : p.unitCost;
+      return {
+        ...p,
+        warehouseStock: totalStock,
+        activeBatchId: activeFifo?.id,
+        unitCost: roundUnitCost(activeCost),
+      };
+    });
+
+    // Unisci le sessioni di chiusura allo storico
+    const updatedHistory = [...closingSessions, ...restockHistory];
+
+    // Calcola il report definitivo del mese usando TUTTE le sessioni del periodo
+    const periodSessions = getSessionsForPeriod(updatedHistory, activePeriod, monthlyClosures);
+    const aggregated = buildMonthlyAggregatedMetrics(
+      periodSessions,
+      workingMachines,
+      updatedProducts,
+      workingPurchases,
+      fixedCosts
+    );
+
+    const report: MonthlyClosureReport = {
+      id: `closure-${activePeriod.id}-${Date.now()}`,
+      periodId: activePeriod.id,
+      year: activePeriod.year,
+      month: activePeriod.month,
+      label: activePeriod.label,
+      openedAt: activePeriod.openedAt,
+      closedAt,
+      notes: params.notes?.trim() || undefined,
+      ...aggregated,
+      closingSessionIds: periodSessions.map(s => s.id),
+      preClosureBackupCheckpointId: preClosureCheckpoint.id,
+    };
+
+    const nextClosures = [
+      report,
+      ...monthlyClosures.filter(c => c.periodId !== report.periodId),
+    ].sort((a, b) => b.periodId.localeCompare(a.periodId));
+
+    const nextYm = params.nextYear && params.nextMonth
+      ? { year: params.nextYear, month: params.nextMonth }
+      : getNextMonth(activePeriod.year, activePeriod.month);
+    const nextPeriod = createAccountingPeriod(nextYm.year, nextYm.month, closedAt);
+
+    // Applica e salva subito tutto lo stato
+    setMachines(workingMachines);
+    setPurchases(workingPurchases);
+    setProducts(updatedProducts);
+    setRestockHistory(updatedHistory);
+    setMonthlyClosures(nextClosures);
+    setActivePeriod(nextPeriod);
+
+    safeSetItem(STORAGE_KEYS.MACHINES, JSON.stringify(workingMachines));
+    safeSetItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(updatedProducts));
+    safeSetItem(STORAGE_KEYS.PURCHASES, JSON.stringify(workingPurchases));
+    safeSetItem(STORAGE_KEYS.HISTORY, JSON.stringify(updatedHistory));
+    safeSetItem(STORAGE_KEYS.MONTHLY_CLOSURES, JSON.stringify(nextClosures));
+    safeSetItem(STORAGE_KEYS.ACTIVE_PERIOD, JSON.stringify(nextPeriod));
+    safeSetItem(STORAGE_KEYS.LAST_SAVE_TIME, closedAt);
+
+    return report;
+  }, [activePeriod, machines, purchases, products, restockHistory, monthlyClosures, fixedCosts, savePreviousStateBackup, pushUndoSnapshot, safeSetItem]);
+
   const resetAllDataToZero = () => {
     pushUndoSnapshot('Azzeramento completo del gestionale a zero');
     const cleanMachines: VendingMachine[] = INITIAL_MACHINES.map(m => ({
@@ -2603,18 +3126,23 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       coffeeCounterLastRestock: 0,
       status: 'operativo' as const,
     }));
+    const defaultPeriod = getDefaultActivePeriod();
     setMachines(cleanMachines);
     setProducts([]);
     setRestockHistory([]);
     setPurchases([]);
     setMaintenances([]);
     setTrackedSpirals([]);
+    setMonthlyClosures([]);
+    setActivePeriod(defaultPeriod);
     safeSetItem(STORAGE_KEYS.MACHINES, JSON.stringify(cleanMachines));
     safeSetItem(STORAGE_KEYS.PRODUCTS, JSON.stringify([]));
     safeSetItem(STORAGE_KEYS.HISTORY, JSON.stringify([]));
     safeSetItem(STORAGE_KEYS.PURCHASES, JSON.stringify([]));
     safeSetItem(STORAGE_KEYS.MAINTENANCE, JSON.stringify([]));
     safeSetItem(STORAGE_KEYS.TRACKED_SPIRALS, JSON.stringify([]));
+    safeSetItem(STORAGE_KEYS.MONTHLY_CLOSURES, JSON.stringify([]));
+    safeSetItem(STORAGE_KEYS.ACTIVE_PERIOD, JSON.stringify(defaultPeriod));
   };
 
   const restoreSavedBackup = () => {
@@ -2649,6 +3177,8 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         fixedCosts,
         trackedSpirals,
         dosagePresets,
+        activePeriod,
+        monthlyClosures,
       };
 
       safeSetItem(STORAGE_KEYS.LAST_BACKUP, JSON.stringify({
@@ -2703,6 +3233,14 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (Array.isArray(data.fixedCosts)) setFixedCosts(restoredFixedCosts);
       if (Array.isArray(data.trackedSpirals)) setTrackedSpirals(restoredTrackedSpirals);
       if (Array.isArray(data.dosagePresets)) setDosagePresets(restoredDosagePresets);
+      if (data.activePeriod && typeof data.activePeriod.id === 'string') {
+        setActivePeriod(data.activePeriod);
+        safeSetItem(STORAGE_KEYS.ACTIVE_PERIOD, JSON.stringify(data.activePeriod));
+      }
+      if (Array.isArray(data.monthlyClosures)) {
+        setMonthlyClosures(data.monthlyClosures);
+        safeSetItem(STORAGE_KEYS.MONTHLY_CLOSURES, JSON.stringify(data.monthlyClosures));
+      }
 
       safeSetItem(STORAGE_KEYS.MACHINES, JSON.stringify(restoredMachines));
       safeSetItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(restoredProducts));
@@ -2994,6 +3532,39 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
     return restoreCheckpoint(lastPreConfirmBackup.id);
   }, [lastPreConfirmBackup, restoreCheckpoint]);
+
+  // Riapre l'ultimo mese chiuso (ripristinando anche le giacenze pre-chiusura se il checkpoint è ancora presente)
+  const reopenLastClosedMonth = useCallback((): { success: boolean; message: string } => {
+    if (monthlyClosures.length === 0) {
+      return { success: false, message: 'Non ci sono mesi chiusi da riaprire.' };
+    }
+    const latest = monthlyClosures[0];
+    const remainingClosures = monthlyClosures.slice(1);
+    const reopenedPeriod = createAccountingPeriod(latest.year, latest.month, latest.openedAt);
+
+    let restoredFromCheckpoint = false;
+    if (latest.preClosureBackupCheckpointId) {
+      const cp = checkpoints.find(c => c.id === latest.preClosureBackupCheckpointId);
+      if (cp) {
+        const res = restoreCheckpoint(cp.id);
+        if (res.success) {
+          restoredFromCheckpoint = true;
+        }
+      }
+    }
+
+    setMonthlyClosures(remainingClosures);
+    setActivePeriod(reopenedPeriod);
+    safeSetItem(STORAGE_KEYS.MONTHLY_CLOSURES, JSON.stringify(remainingClosures));
+    safeSetItem(STORAGE_KEYS.ACTIVE_PERIOD, JSON.stringify(reopenedPeriod));
+
+    return {
+      success: true,
+      message: restoredFromCheckpoint
+        ? `Mese ${latest.label} riaperto e giacenze ripristinate allo stato prima della chiusura.`
+        : `Mese ${latest.label} riaperto nell'archivio (le giacenze attuali sono state mantenute).`,
+    };
+  }, [monthlyClosures, checkpoints, restoreCheckpoint, safeSetItem]);
 
   // -------------------------------------------------------------
   // Integrazione Supabase Cloud (Multi-device PC, Tablet, Smartphone)
@@ -3403,6 +3974,7 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         closeRestockModal,
         recordRestock,
         addPurchase,
+        addMultiplePurchases,
         updatePurchase,
         deletePurchase,
         updateBatchUnits,
@@ -3473,6 +4045,11 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         loadFromSupabaseCloud,
         storageSaveError,
         lastSaveSucceeded,
+        activePeriod,
+        monthlyClosures,
+        openAccountingPeriod,
+        closeAccountingMonth,
+        reopenLastClosedMonth,
       }}
     >
       {children}

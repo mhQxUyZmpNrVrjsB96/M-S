@@ -26,7 +26,8 @@ import {
   Check,
   Clock,
   Cloud,
-  Monitor
+  Monitor,
+  CalendarCheck
 } from 'lucide-react';
 import { useVending } from '../context/VendingContext';
 import { MuralBrandLogo } from './MuralBrandLogo';
@@ -44,6 +45,7 @@ export type NavTab =
   | 'dashboard' 
   | 'analytics'
   | 'fixed_costs'
+  | 'monthly_closure'
   | 'products' 
   | 'expirations';
 
@@ -114,6 +116,14 @@ const FINANZA_TABS: { id: NavTab; label: string; shortLabel: string; description
     icon: Wallet,
     iconColor: 'text-emerald-400',
   },
+  {
+    id: 'monthly_closure',
+    label: 'Apertura & Chiusura Mese',
+    shortLabel: 'Chiusura Mese',
+    description: 'Inventario fine mese, vendite complete e storico mensile',
+    icon: CalendarCheck,
+    iconColor: 'text-amber-400',
+  },
 ];
 
 export const Navbar: React.FC<NavbarProps> = ({ currentTab, onSelectTab, onSwitchToMobile, onSwitchToTablet }) => {
@@ -133,7 +143,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, onSelectTab, onSwitc
     saveAllDataNow,
     checkpoints,
     restoreCheckpoint,
-    supabaseStatus
+    supabaseStatus,
+    activePeriod
   } = useVending();
 
   const headerRef = useRef<HTMLElement | null>(null);
@@ -793,6 +804,32 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, onSelectTab, onSwitc
                   {expirySummary.activeAlertsCount}
                 </span>
               )}
+            </button>
+
+            {/* Tab 5: Apertura & Chiusura Mese (mostra subito il mese contabile aperto) */}
+            <button
+              id="tab-monthly-closure"
+              type="button"
+              onClick={() => {
+                setOpenMenu(null);
+                onSelectTab('monthly_closure');
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                currentTab === 'monthly_closure'
+                  ? 'bg-emerald-600 text-white font-bold shadow-xs border border-emerald-400'
+                  : 'text-stone-200 hover:text-white bg-stone-800/50 hover:bg-stone-800 border border-stone-700/70 font-semibold'
+              }`}
+              title={`Mese contabile aperto: ${activePeriod.label}. Clicca per inventario fine mese e storico mensile.`}
+            >
+              <CalendarCheck className={`w-3.5 h-3.5 shrink-0 ${currentTab === 'monthly_closure' ? 'text-white' : 'text-emerald-400'}`} />
+              <span>Chiusura Mese</span>
+              <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded leading-none ${
+                currentTab === 'monthly_closure'
+                  ? 'bg-emerald-700 text-emerald-100'
+                  : 'bg-stone-900 text-amber-300 border border-stone-700'
+              }`}>
+                {activePeriod.label.split(' ')[0]}
+              </span>
             </button>
           </nav>
         </div>

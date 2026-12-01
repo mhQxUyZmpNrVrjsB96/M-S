@@ -19,7 +19,8 @@ import {
   Sliders,
   PieChart,
   Wallet,
-  Upload
+  Upload,
+  CalendarCheck
 } from 'lucide-react';
 import { NavTab } from '../Navbar';
 import { useVending } from '../../context/VendingContext';
@@ -52,7 +53,8 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
     resetAllDataToZero, 
     resetToSampleData,
     canUndo,
-    undoLastAction 
+    undoLastAction,
+    activePeriod
   } = useVending();
 
   const expirySummary = useMemo(() => getExpirySummary(purchases, machines, products), [purchases, machines, products]);
@@ -92,6 +94,32 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
           <span className="text-2xs font-bold text-stone-400 uppercase tracking-wider block">
             Pagine &amp; Strumenti
           </span>
+
+          {/* APERTURA & CHIUSURA MESE */}
+          <button
+            type="button"
+            onClick={() => {
+              onSelectTab('monthly_closure');
+              onClose();
+            }}
+            className="w-full flex items-center justify-between p-3 rounded-2xl bg-emerald-950/50 border border-emerald-500/50 hover:border-emerald-400 text-left cursor-pointer"
+          >
+            <div className="flex items-center space-x-3">
+              <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                <CalendarCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-white block">Apertura &amp; Chiusura Mese</span>
+                  <span className="text-3xs font-mono font-bold px-1.5 py-0.5 rounded bg-stone-900 text-amber-300 border border-stone-700">
+                    {activePeriod.label}
+                  </span>
+                </div>
+                <span className="text-2xs text-stone-300">Inventario fine mese e storico vendite mensili</span>
+              </div>
+            </div>
+            <span className="text-stone-400 text-xs">›</span>
+          </button>
 
           {/* SOTTO-MENU SCADENZE CON ALLERT 2 SETTIMANE */}
           <button
