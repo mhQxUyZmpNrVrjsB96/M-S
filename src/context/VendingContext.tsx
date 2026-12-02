@@ -3595,6 +3595,8 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     fixedCosts,
     trackedSpirals,
     dosagePresets,
+    activePeriod,
+    monthlyClosures,
   });
   latestDataRef.current = {
     machines,
@@ -3605,6 +3607,8 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     fixedCosts,
     trackedSpirals,
     dosagePresets,
+    activePeriod,
+    monthlyClosures,
   };
 
   // Caricamento completo da Supabase (con sincronizzazione, sanificazione e protezione anti-sovrascrittura)
@@ -3660,6 +3664,13 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const remoteFixedCosts = Array.isArray(d.fixedCosts) ? d.fixedCosts : local.fixedCosts;
         const remoteTrackedSpirals = Array.isArray(d.trackedSpirals) ? d.trackedSpirals : [];
         const remoteDosagePresets = Array.isArray(d.dosagePresets) && d.dosagePresets.length > 0 ? d.dosagePresets : local.dosagePresets;
+        const remoteActivePeriod =
+          d.activePeriod && typeof d.activePeriod.id === 'string'
+            ? d.activePeriod
+            : local.activePeriod;
+        const remoteMonthlyClosures = Array.isArray(d.monthlyClosures)
+          ? d.monthlyClosures
+          : local.monthlyClosures || [];
 
         const hasRemoteData =
           remoteTotalSlots > 0 ||
@@ -3688,6 +3699,8 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
             fixedCosts: remoteFixedCosts,
             trackedSpirals: remoteTrackedSpirals,
             dosagePresets: remoteDosagePresets,
+            activePeriod: remoteActivePeriod,
+            monthlyClosures: remoteMonthlyClosures,
           };
 
           const remoteHash = JSON.stringify(appliedPayload);
@@ -3706,6 +3719,11 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
             setFixedCosts(remoteFixedCosts);
             setTrackedSpirals(remoteTrackedSpirals);
             setDosagePresets(remoteDosagePresets);
+            if (remoteActivePeriod) {
+              setActivePeriod(remoteActivePeriod);
+              safeSetItem(STORAGE_KEYS.ACTIVE_PERIOD, JSON.stringify(remoteActivePeriod));
+            }
+            setMonthlyClosures(remoteMonthlyClosures);
 
             safeSetItem(STORAGE_KEYS.MACHINES, JSON.stringify(remoteMachines));
             safeSetItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(remoteProducts));
@@ -3715,6 +3733,7 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
             safeSetItem(STORAGE_KEYS.FIXED_COSTS, JSON.stringify(remoteFixedCosts));
             safeSetItem(STORAGE_KEYS.TRACKED_SPIRALS, JSON.stringify(remoteTrackedSpirals));
             safeSetItem(STORAGE_KEYS.DOSAGE_PRESETS, JSON.stringify(remoteDosagePresets));
+            safeSetItem(STORAGE_KEYS.MONTHLY_CLOSURES, JSON.stringify(remoteMonthlyClosures));
 
             armedCooldown = true;
             syncCooldownTimerRef.current = setTimeout(() => {
@@ -3779,6 +3798,8 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         fixedCosts,
         trackedSpirals,
         dosagePresets,
+        activePeriod,
+        monthlyClosures,
       };
       lastLocalPushAtRef.current = Date.now();
       const res = await pushFullDatabaseToSupabase(payload);
@@ -3810,7 +3831,7 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } finally {
       setIsCloudSyncing(false);
     }
-  }, [machines, products, purchases, restockHistory, maintenances, fixedCosts, trackedSpirals, dosagePresets]);
+  }, [machines, products, purchases, restockHistory, maintenances, fixedCosts, trackedSpirals, dosagePresets, activePeriod, monthlyClosures]);
 
   // Salvataggio credenziali Supabase (URL + Anon Key) da interfaccia utente
   const saveSupabaseCredentials = useCallback(async (url: string, anonKey: string): Promise<{ success: boolean; message: string }> => {
@@ -3917,6 +3938,8 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       fixedCosts,
       trackedSpirals,
       dosagePresets,
+      activePeriod,
+      monthlyClosures,
     };
     const currentHash = JSON.stringify(payload);
     if (lastSyncedHashRef.current === currentHash) {
@@ -3953,7 +3976,7 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }, 900);
 
     return () => clearTimeout(timer);
-  }, [machines, products, purchases, restockHistory, maintenances, fixedCosts, trackedSpirals, dosagePresets]);
+  }, [machines, products, purchases, restockHistory, maintenances, fixedCosts, trackedSpirals, dosagePresets, activePeriod, monthlyClosures]);
 
   const canUndo = undoStack.length > 0;
   const lastActionName = undoStack[0]?.actionName || null;

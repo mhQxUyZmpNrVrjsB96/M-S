@@ -7,7 +7,9 @@ import {
   MaintenanceRecord,
   FixedCost,
   TrackedSpiralRecord,
-  CoffeeDosagePreset
+  CoffeeDosagePreset,
+  AccountingPeriod,
+  MonthlyClosureReport,
 } from '../types';
 
 export interface FullVendingData {
@@ -19,6 +21,8 @@ export interface FullVendingData {
   fixedCosts: FixedCost[];
   trackedSpirals: TrackedSpiralRecord[];
   dosagePresets: CoffeeDosagePreset[];
+  activePeriod?: AccountingPeriod;
+  monthlyClosures?: MonthlyClosureReport[];
   lastUpdated?: string;
 }
 
@@ -503,6 +507,13 @@ export async function fetchFullDatabaseFromSupabase(): Promise<{
             fixedCosts: Array.isArray(snap.fixedCosts) ? snap.fixedCosts : [],
             trackedSpirals: snapTracked,
             dosagePresets: Array.isArray(snap.dosagePresets) ? snap.dosagePresets : [],
+            activePeriod:
+              snap.activePeriod && typeof snap.activePeriod.id === 'string'
+                ? snap.activePeriod
+                : undefined,
+            monthlyClosures: Array.isArray(snap.monthlyClosures)
+              ? snap.monthlyClosures
+              : undefined,
             lastUpdated: snapshotRow.updated_at || new Date().toISOString(),
           },
           source: 'snapshot',
@@ -759,6 +770,8 @@ export async function pushFullDatabaseToSupabase(data: FullVendingData): Promise
           fixedCosts: data.fixedCosts,
           trackedSpirals: data.trackedSpirals,
           dosagePresets: data.dosagePresets,
+          activePeriod: data.activePeriod,
+          monthlyClosures: data.monthlyClosures || [],
         },
         updated_at: timestamp,
       });
