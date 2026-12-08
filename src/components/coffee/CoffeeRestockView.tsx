@@ -271,25 +271,25 @@ export const CoffeeRestockView: React.FC<CoffeeRestockViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Rilevazione Contatore Battute & Incasso */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Contatore Erogazioni */}
-        <div className="bg-white rounded-2xl border border-stone-200 p-5 shadow-xs space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2.5">
-              <div className="p-2 bg-stone-100 text-stone-700 rounded-lg">
+        <div className="midnight-card rounded-2xl p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center space-x-2.5 min-w-0">
+              <div className="p-2 bg-indigo-500/15 text-sky-300 border border-indigo-400/25 rounded-lg shrink-0">
                 <BarChart3 className="w-4 h-4" />
               </div>
-              <span className="font-bold text-stone-900 text-sm">Contatore Erogazioni Macchina</span>
+              <span className="font-bold text-white text-sm truncate">Contatore Erogazioni Macchina</span>
             </div>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-stone-100 text-stone-600">
-              Precedente: {previousCounter.toLocaleString('it-IT')} battute
+            <span className="text-xs font-mono tabular-nums font-semibold px-2.5 py-0.5 rounded-md bg-slate-900/70 text-slate-300 border border-slate-700/60 shrink-0">
+              Prec: {previousCounter.toLocaleString('it-IT')}
             </span>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-stone-600 mb-1.5">
+            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
               Nuova Lettura Contatore Display
             </label>
             <div className="relative">
@@ -298,39 +298,39 @@ export const CoffeeRestockView: React.FC<CoffeeRestockViewProps> = ({
                 value={currentCounterInput === '' ? 0 : currentCounterInput}
                 onNumberChange={val => setCurrentCounterInput(val)}
                 placeholder={`Es. ${previousCounter + 150}`}
-                className="w-full pl-3.5 pr-20 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-base font-bold text-stone-900 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-colors"
+                className="w-full pl-3.5 pr-20 py-2.5 bg-slate-950/75 border border-slate-700/70 rounded-xl text-base font-mono tabular-nums font-bold text-white placeholder-slate-500 focus:bg-slate-950 focus:ring-2 focus:ring-sky-400/40 focus:border-sky-400 transition-colors"
               />
-              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-stone-400">
+              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">
                 battute
               </span>
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-stone-100">
-            <span className="text-xs text-stone-500">Bevande calde erogate nel periodo:</span>
-            <span className="text-sm font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200/60">
+          <div className="flex items-center justify-between pt-2.5 border-t border-slate-800/80">
+            <span className="text-xs text-slate-400">Bevande erogate nel periodo:</span>
+            <span className="text-sm font-mono tabular-nums font-bold text-amber-300 bg-amber-500/15 px-2.5 py-1 rounded-lg border border-amber-400/30">
               +{dispensesDelta.toLocaleString('it-IT')} erogazioni
             </span>
           </div>
         </div>
 
         {/* Incasso e Ritiro Monete */}
-        <div className="bg-white rounded-2xl border border-stone-200 p-5 shadow-xs space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2.5">
-              <div className="p-2 bg-emerald-50 text-emerald-700 rounded-lg">
+        <div className="midnight-card rounded-2xl p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center space-x-2.5 min-w-0">
+              <div className="p-2 bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 rounded-lg shrink-0">
                 <Euro className="w-4 h-4" />
               </div>
-              <span className="font-bold text-stone-900 text-sm">Incasso Totale del Distributore</span>
+              <span className="font-bold text-white text-sm truncate">Incasso Totale Distributore</span>
             </div>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/50">
+            <span className="text-xs font-mono tabular-nums font-semibold px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 shrink-0">
               Stima: ~{formatEuro(dispensesDelta * 0.55)}
             </span>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-stone-600 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
                 Incasso Rilevato (€)
               </label>
               <SmartNumberInput
@@ -342,11 +342,11 @@ export const CoffeeRestockView: React.FC<CoffeeRestockViewProps> = ({
                   setRevenueInput(val);
                 }}
                 placeholder="0.00"
-                className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-base font-bold text-stone-900 focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
+                className="w-full px-3.5 py-2.5 bg-slate-950/75 border border-slate-700/70 rounded-xl text-base font-mono tabular-nums font-bold text-white placeholder-slate-500 focus:bg-slate-950 focus:ring-2 focus:ring-emerald-400/40 focus:border-emerald-400 transition-colors"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-stone-600 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
                 Denaro Ritirato (€)
               </label>
               <SmartNumberInput
@@ -355,14 +355,14 @@ export const CoffeeRestockView: React.FC<CoffeeRestockViewProps> = ({
                 value={cashCollected === '' ? 0 : cashCollected}
                 onNumberChange={val => setCashCollected(val)}
                 placeholder="0.00"
-                className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-base font-bold text-stone-900 focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
+                className="w-full px-3.5 py-2.5 bg-slate-950/75 border border-slate-700/70 rounded-xl text-base font-mono tabular-nums font-bold text-white placeholder-slate-500 focus:bg-slate-950 focus:ring-2 focus:ring-emerald-400/40 focus:border-emerald-400 transition-colors"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-stone-100 text-xs">
-            <span className="text-stone-500">Prezzo medio per erogazione:</span>
-            <span className="font-bold text-stone-800">
+          <div className="flex items-center justify-between pt-2.5 border-t border-slate-800/80 text-xs">
+            <span className="text-slate-400">Prezzo medio per erogazione:</span>
+            <span className="font-mono tabular-nums font-bold text-slate-100">
               {dispensesDelta > 0 ? formatEuro(effectiveRevenue / dispensesDelta) : '0,55 €'} / tazza
             </span>
           </div>
@@ -370,11 +370,11 @@ export const CoffeeRestockView: React.FC<CoffeeRestockViewProps> = ({
       </div>
 
       {/* Ricarica Cassetti Materie Prime (Buste e Confezioni) */}
-      <div className="bg-white rounded-2xl border border-stone-200 p-5 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="midnight-card rounded-2xl p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
-            <h3 className="text-base font-bold text-stone-900 flex items-center gap-2">
-              <Package className="w-5 h-5 text-amber-600" />
+            <h3 className="text-base font-bold text-white flex items-center gap-2">
+              <Package className="w-5 h-5 text-amber-400" />
               Carica Cassetti (Buste Polveri, Chicchi & Accessori)
             </h3>
           </div>
@@ -382,91 +382,91 @@ export const CoffeeRestockView: React.FC<CoffeeRestockViewProps> = ({
             <button
               type="button"
               onClick={() => setIsDosageModalOpen(true)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 hover:text-amber-950 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 rounded-lg border border-amber-200 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-200 hover:text-white bg-amber-500/15 hover:bg-amber-500/25 px-3 py-1.5 rounded-lg border border-amber-400/30 transition-colors cursor-pointer whitespace-nowrap"
               title="Personalizza, aggiungi o modifica i preset di grammatura e dosaggio tazzine"
             >
-              <Scale className="w-3.5 h-3.5 text-amber-700" />
+              <Scale className="w-3.5 h-3.5 text-amber-300" />
               <span>Preset Grammature</span>
             </button>
             <button
               type="button"
               onClick={() => setShowDosageConfig(!showDosageConfig)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-amber-700 bg-stone-100 hover:bg-amber-50 px-3 py-1.5 rounded-lg border border-stone-200 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white bg-slate-900/70 hover:bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700/70 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Settings2 className="w-3.5 h-3.5" />
-              {showDosageConfig ? 'Nascondi dosaggi' : 'Visualizza dosaggi ricette'}
+              <Settings2 className="w-3.5 h-3.5 text-sky-300" />
+              {showDosageConfig ? 'Nascondi dosaggi' : 'Dosaggi ricette'}
             </button>
           </div>
         </div>
 
         {/* Cassetti Grid */}
         {slotCalculations.length === 0 ? (
-          <div className="p-8 text-center bg-stone-50 rounded-xl border border-dashed border-stone-300">
-            <Coffee className="w-10 h-10 text-stone-400 mx-auto mb-2" />
-            <h4 className="text-sm font-bold text-stone-700">Nessun Cassetto Configurato nel Distributore Caffè</h4>
-            <p className="text-xs text-stone-500 mt-1.5 max-w-md mx-auto">
-              I cassetti di questo distributore sono attualmente azzerati. Puoi aggiungere ed associare i prodotti o miscele desiderati dalla schermata di Gestione Distributori o Modifica Spirali / Cassetti.
+          <div className="p-8 text-center bg-slate-950/50 rounded-xl border border-dashed border-slate-700/80">
+            <Coffee className="w-10 h-10 text-slate-500 mx-auto mb-2" />
+            <h4 className="text-sm font-bold text-slate-200">Nessun Cassetto Configurato nel Distributore Caffè</h4>
+            <p className="text-xs text-slate-400 mt-1.5 max-w-md mx-auto">
+              Puoi associare prodotti e miscele dalla sezione Spirali & Cassetti.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-1">
             {slotCalculations.map(sc => {
               const added = sc.addedQty;
               const available = sc.availableWh;
               const isOut = available <= 0;
 
               return (
-                <div 
+                <div
                   key={sc.slot.id}
                   className={`rounded-xl border p-4 transition-all ${
-                    added > 0 
-                      ? 'border-amber-400 bg-amber-50/40 shadow-xs ring-1 ring-amber-300/50' 
-                      : 'border-stone-200 bg-stone-50/50 hover:bg-stone-50 hover:border-stone-300'
+                    added > 0
+                      ? 'border-sky-400/55 bg-indigo-950/55 shadow-[0_0_24px_-10px_rgba(56,189,248,0.45)]'
+                      : 'border-slate-700/60 bg-slate-950/45 hover:bg-slate-900/65 hover:border-slate-600/80'
                   }`}
                 >
                   {/* Intestazione cassetto */}
-                  <div className="flex items-start justify-between gap-2 mb-2">
+                  <div className="flex items-start justify-between gap-2 mb-2.5">
                     <div className="min-w-0">
-                      <span className="text-[11px] font-bold text-amber-800 uppercase tracking-wider block truncate">
+                      <span className="text-[11px] font-bold text-sky-300 uppercase tracking-wider block truncate">
                         {sc.slot.label}
                       </span>
-                      <span className="text-xs font-semibold text-stone-900 block truncate" title={sc.prod?.name || sc.slot.label}>
+                      <span className="text-xs font-semibold text-white block truncate" title={sc.prod?.name || sc.slot.label}>
                         {sc.prod?.name || sc.slot.label}
                       </span>
                     </div>
                     <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border shrink-0 ${
-                      sc.isUtility 
-                        ? 'bg-blue-50 text-blue-700 border-blue-200' 
-                        : 'bg-stone-100 text-stone-700 border-stone-200'
+                      sc.isUtility
+                        ? 'bg-sky-500/15 text-sky-300 border-sky-400/30'
+                        : 'bg-slate-800/80 text-slate-300 border-slate-700/70'
                     }`}>
                       {sc.prod?.unit || 'busta'}
                     </span>
                   </div>
 
                   {/* Giacenza Magazzino */}
-                  <div className="flex items-center justify-between text-[11px] text-stone-500 mb-3 bg-white/70 px-2.5 py-1.5 rounded-lg border border-stone-200/60">
-                    <span>Disponibili in magazzino:</span>
-                    <span className={`font-bold ${isOut ? 'text-rose-600' : 'text-stone-800'}`}>
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 mb-3 bg-slate-900/75 px-2.5 py-1.5 rounded-lg border border-slate-800/80">
+                    <span>Magazzino:</span>
+                    <span className={`font-mono tabular-nums font-bold ${isOut ? 'text-rose-400' : 'text-slate-100'}`}>
                       {available} {sc.prod?.unit || 'pz'}
                     </span>
                   </div>
 
                   {/* Controlli Aggiunta */}
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between bg-white border border-stone-200 rounded-xl p-1 shadow-xs">
+                    <div className="flex items-center justify-between bg-slate-950/80 border border-slate-700/70 rounded-xl p-1">
                       <button
                         type="button"
                         onClick={() => handleUpdateAdded(sc.slot.id, Math.max(0, added - (sc.isUtility ? 50 : 1)))}
                         disabled={added <= 0}
-                        className="w-8 h-8 flex items-center justify-center rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                        className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
                       <div className="text-center px-2">
-                        <span className="text-base font-extrabold text-stone-900">
+                        <span className="text-base font-mono tabular-nums font-extrabold text-white">
                           {added}
                         </span>
-                        <span className="text-[10px] text-stone-400 block -mt-1">
+                        <span className="text-[10px] text-slate-400 block -mt-1">
                           {sc.isUtility ? 'pezzi' : 'buste'}
                         </span>
                       </div>
@@ -474,7 +474,7 @@ export const CoffeeRestockView: React.FC<CoffeeRestockViewProps> = ({
                         type="button"
                         onClick={() => handleUpdateAdded(sc.slot.id, added + (sc.isUtility ? 50 : 1))}
                         disabled={added >= available}
-                        className="w-8 h-8 flex items-center justify-center rounded-lg bg-amber-500 hover:bg-amber-600 text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors shadow-xs"
+                        className="w-8 h-8 flex items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-sky-500 hover:from-indigo-400 hover:to-sky-400 text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors shadow-xs cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
@@ -487,21 +487,21 @@ export const CoffeeRestockView: React.FC<CoffeeRestockViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleUpdateAdded(sc.slot.id, 0)}
-                            className="text-[10px] font-semibold px-2 py-0.5 rounded bg-stone-100 text-stone-600 hover:bg-stone-200"
+                            className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-900/90 text-slate-300 border border-slate-700/60 hover:bg-slate-800 hover:text-white cursor-pointer"
                           >
                             0
                           </button>
                           <button
                             type="button"
                             onClick={() => handleUpdateAdded(sc.slot.id, 50)}
-                            className="text-[10px] font-semibold px-2 py-0.5 rounded bg-stone-100 text-stone-600 hover:bg-stone-200"
+                            className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-900/90 text-slate-300 border border-slate-700/60 hover:bg-slate-800 hover:text-white cursor-pointer"
                           >
                             +50
                           </button>
                           <button
                             type="button"
                             onClick={() => handleUpdateAdded(sc.slot.id, 100)}
-                            className="text-[10px] font-semibold px-2 py-0.5 rounded bg-stone-100 text-stone-600 hover:bg-stone-200"
+                            className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-900/90 text-slate-300 border border-slate-700/60 hover:bg-slate-800 hover:text-white cursor-pointer"
                           >
                             +100
                           </button>
@@ -511,21 +511,21 @@ export const CoffeeRestockView: React.FC<CoffeeRestockViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleUpdateAdded(sc.slot.id, 0)}
-                            className="text-[10px] font-semibold px-2 py-0.5 rounded bg-stone-100 text-stone-600 hover:bg-stone-200"
+                            className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-900/90 text-slate-300 border border-slate-700/60 hover:bg-slate-800 hover:text-white cursor-pointer"
                           >
                             0
                           </button>
                           <button
                             type="button"
                             onClick={() => handleUpdateAdded(sc.slot.id, 1)}
-                            className="text-[10px] font-semibold px-2 py-0.5 rounded bg-stone-100 text-stone-600 hover:bg-stone-200"
+                            className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-900/90 text-slate-300 border border-slate-700/60 hover:bg-slate-800 hover:text-white cursor-pointer"
                           >
                             +1 busta
                           </button>
                           <button
                             type="button"
                             onClick={() => handleUpdateAdded(sc.slot.id, 2)}
-                            className="text-[10px] font-semibold px-2 py-0.5 rounded bg-stone-100 text-stone-600 hover:bg-stone-200"
+                            className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-900/90 text-slate-300 border border-slate-700/60 hover:bg-slate-800 hover:text-white cursor-pointer"
                           >
                             +2 buste
                           </button>
@@ -535,23 +535,23 @@ export const CoffeeRestockView: React.FC<CoffeeRestockViewProps> = ({
                   </div>
 
                   {/* Subtotale Costo Carico */}
-                  <div className="mt-3 pt-2.5 border-t border-stone-200/60 flex items-center justify-between text-[11px]">
-                    <span className="text-stone-500">Costo carico:</span>
-                    <span className={`font-bold ${added > 0 ? 'text-amber-700' : 'text-stone-400'}`}>
+                  <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span className="text-slate-400">Costo carico:</span>
+                    <span className={`font-mono tabular-nums font-bold ${added > 0 ? 'text-amber-300' : 'text-slate-500'}`}>
                       {formatEuro(sc.addedCost)}
                     </span>
                   </div>
 
                   {/* Info dosaggio se mostrato */}
                   {showDosageConfig && (
-                    <div className="mt-2 pt-2 border-t border-dashed border-stone-200 text-[10px] text-stone-500 space-y-1">
+                    <div className="mt-2 pt-2 border-t border-dashed border-slate-800 text-[10px] text-slate-400 space-y-1">
                       <div className="flex justify-between">
                         <span>Dose per tazza:</span>
-                        <span className="font-semibold">{sc.gramsPerDose}g</span>
+                        <span className="font-mono font-semibold text-slate-200">{sc.gramsPerDose}g</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Resa busta:</span>
-                        <span className="font-semibold">~{sc.dosesPerPackage} tazze</span>
+                        <span className="font-mono font-semibold text-slate-200">~{sc.dosesPerPackage} tazze</span>
                       </div>
                     </div>
                   )}
@@ -563,87 +563,82 @@ export const CoffeeRestockView: React.FC<CoffeeRestockViewProps> = ({
       </div>
 
       {/* Spaccato di Gradimento e Consumi Stimati ("Cosa va di più") */}
-      <div className="bg-white rounded-2xl border border-stone-200 p-5 shadow-xs space-y-4">
+      <div className="midnight-card rounded-2xl p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h3 className="text-base font-bold text-stone-900 flex items-center gap-2">
-              <PieIcon className="w-5 h-5 text-indigo-600" />
-              Gradimento Bevande & Margine per Tazzina ("Cosa Va di Più")
-            </h3>
-            <p className="text-xs text-stone-500 mt-0.5">
-              Stima del mix di vendita basato sui consumi delle polveri versate nel tempo e sui dosaggi di tazza
-            </p>
-          </div>
+          <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <PieIcon className="w-5 h-5 text-indigo-400" />
+            Gradimento Bevande & Margine per Tazzina
+          </h3>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/60">
+            <span className="text-xs font-mono tabular-nums font-semibold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
               Margine Medio: {formatPercent(coffeeAnalytics.overallMarginPct)}
             </span>
           </div>
         </div>
 
         {/* Tabella / Schede Bevande */}
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-xl border border-slate-800/80">
           <table className="w-full text-left text-xs">
-            <thead className="bg-stone-50 text-stone-600 border-y border-stone-200 uppercase text-[10px] font-bold">
+            <thead className="bg-slate-950/75 text-slate-400 border-b border-slate-800 uppercase text-[10px] font-bold tracking-wider">
               <tr>
                 <th className="py-2.5 px-3">Bevanda / Selezione</th>
                 <th className="py-2.5 px-3 text-center">Popolarità (%)</th>
                 <th className="py-2.5 px-3 text-center">Tazze Stimate</th>
                 <th className="py-2.5 px-3 text-right">Prezzo Tazza</th>
-                <th className="py-2.5 px-3 text-right">Costo Unitario (Polvere + Bicchiere + Paletta)</th>
+                <th className="py-2.5 px-3 text-right">Costo Unitario</th>
                 <th className="py-2.5 px-3 text-right">Utile Stimato</th>
                 <th className="py-2.5 px-3 text-center">Margine %</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100">
+            <tbody className="divide-y divide-slate-800/70">
               {coffeeAnalytics.drinksBreakdown.map((drink, idx) => {
                 return (
-                  <tr key={drink.slotId} className="hover:bg-amber-50/20 transition-colors">
-                    <td className="py-3 px-3 font-semibold text-stone-900">
+                  <tr key={drink.slotId} className="hover:bg-indigo-950/35 transition-colors">
+                    <td className="py-3 px-3 font-semibold text-white">
                       <div className="flex items-center space-x-2">
-                        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                          idx === 0 
-                            ? 'bg-amber-500 text-white' 
-                            : idx === 1 
-                              ? 'bg-stone-300 text-stone-800' 
-                              : 'bg-stone-100 text-stone-600'
+                        <span className={`w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-mono font-bold ${
+                          idx === 0
+                            ? 'bg-gradient-to-br from-indigo-500 to-sky-400 text-white'
+                            : idx === 1
+                              ? 'bg-slate-700 text-slate-100'
+                              : 'bg-slate-800/80 text-slate-400'
                         }`}>
                           {idx + 1}
                         </span>
                         <div>
                           <span>{drink.productName}</span>
-                          <span className="text-[10px] text-stone-400 block">{drink.label}</span>
+                          <span className="text-[10px] text-slate-400 block">{drink.label}</span>
                         </div>
                       </div>
                     </td>
                     <td className="py-3 px-3 text-center">
                       <div className="inline-flex items-center space-x-1.5">
-                        <div className="w-16 bg-stone-100 rounded-full h-2 overflow-hidden">
-                          <div 
-                            className="bg-amber-500 h-full rounded-full"
+                        <div className="w-16 bg-slate-800/90 rounded-full h-1.5 overflow-hidden">
+                          <div
+                            className="bg-gradient-to-r from-indigo-500 to-sky-400 h-full rounded-full"
                             style={{ width: `${Math.min(100, drink.popularitySharePct)}%` }}
                           />
                         </div>
-                        <span className="font-bold text-stone-800">{drink.popularitySharePct}%</span>
+                        <span className="font-mono tabular-nums font-bold text-slate-200">{drink.popularitySharePct}%</span>
                       </div>
                     </td>
-                    <td className="py-3 px-3 text-center font-bold text-stone-800">
+                    <td className="py-3 px-3 text-center font-mono tabular-nums font-bold text-slate-200">
                       ~{drink.estimatedCupsSold}
                     </td>
-                    <td className="py-3 px-3 text-right font-medium text-stone-700">
+                    <td className="py-3 px-3 text-right font-mono tabular-nums font-medium text-slate-300">
                       {formatEuro(drink.averageSalePrice)}
                     </td>
-                    <td className="py-3 px-3 text-right font-semibold text-stone-900">
+                    <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-white">
                       {formatEuro(drink.unitCostPerCup)}
-                      <span className="text-[9px] text-stone-400 block">
-                        polvere {formatEuro(drink.unitCostPerCup - 0.03)} + mat. 0,03€
+                      <span className="text-[9px] text-slate-400 block">
+                        polvere {formatEuro(drink.unitCostPerCup - 0.03)} + 0,03€
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-right font-bold text-emerald-700">
+                    <td className="py-3 px-3 text-right font-mono tabular-nums font-bold text-emerald-300">
                       {formatEuro(drink.estimatedProfit)}
                     </td>
                     <td className="py-3 px-3 text-center">
-                      <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/50">
+                      <span className="font-mono tabular-nums font-bold text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded border border-emerald-400/25">
                         {formatPercent(drink.estimatedMarginPct)}
                       </span>
                     </td>
@@ -656,34 +651,34 @@ export const CoffeeRestockView: React.FC<CoffeeRestockViewProps> = ({
       </div>
 
       {/* Riepilogo Economico & Pulsante di Registrazione */}
-      <div className="bg-stone-900 text-white rounded-2xl p-5 shadow-lg space-y-4">
+      <div className="midnight-card-active rounded-2xl p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           {/* Metriche Rapide */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 flex-1">
             <div>
-              <span className="text-xs text-stone-400 block">Erogazioni Effettuate</span>
-              <span className="text-xl font-black text-amber-400">
-                +{dispensesDelta} <span className="text-xs font-normal text-stone-300">battute</span>
+              <span className="text-[11px] uppercase tracking-wider text-slate-400 block">Erogazioni</span>
+              <span className="text-xl font-mono tabular-nums font-black text-amber-300">
+                +{dispensesDelta} <span className="text-xs font-sans font-normal text-slate-400">battute</span>
               </span>
             </div>
             <div>
-              <span className="text-xs text-stone-400 block">Incasso Totale</span>
-              <span className="text-xl font-black text-white">
+              <span className="text-[11px] uppercase tracking-wider text-slate-400 block">Incasso Totale</span>
+              <span className="text-xl font-mono tabular-nums font-black text-white">
                 {formatEuro(effectiveRevenue)}
               </span>
             </div>
             <div>
-              <span className="text-xs text-stone-400 block">Costo Merci Caricate (FIFO)</span>
-              <span className="text-xl font-black text-rose-400">
+              <span className="text-[11px] uppercase tracking-wider text-slate-400 block">Costo Merci (FIFO)</span>
+              <span className="text-xl font-mono tabular-nums font-black text-rose-300">
                 {formatEuro(totalAddedCost)}
               </span>
             </div>
             <div>
-              <span className="text-xs text-stone-400 block">Guadagno Netto Reale</span>
-              <span className="text-xl font-black text-emerald-400">
+              <span className="text-[11px] uppercase tracking-wider text-slate-400 block">Guadagno Netto</span>
+              <span className="text-xl font-mono tabular-nums font-black text-emerald-300">
                 {formatEuro(netProfit)}
               </span>
-              <span className="text-[11px] text-emerald-300 block">
+              <span className="text-[11px] font-mono tabular-nums text-emerald-300/80 block">
                 {formatPercent(marginPct)} margine
               </span>
             </div>
@@ -695,16 +690,16 @@ export const CoffeeRestockView: React.FC<CoffeeRestockViewProps> = ({
               type="button"
               onClick={handleSave}
               disabled={isSaved}
-              className={`w-full sm:w-auto px-6 py-3.5 rounded-xl font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 ${
-                isSaved 
+              className={`w-full sm:w-auto px-6 py-3.5 rounded-xl font-bold text-sm shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+                isSaved
                   ? 'bg-emerald-600 text-white cursor-default'
-                  : 'bg-amber-500 hover:bg-amber-400 text-stone-950 hover:shadow-lg active:scale-98'
+                  : 'bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 hover:from-emerald-400 hover:via-teal-400 hover:to-sky-400 text-slate-950 active:scale-[0.98]'
               }`}
             >
               {isSaved ? (
                 <>
                   <Check className="w-5 h-5" />
-                  Ricarica Registrata con Successo!
+                  Ricarica Registrata!
                 </>
               ) : (
                 <>
@@ -717,13 +712,13 @@ export const CoffeeRestockView: React.FC<CoffeeRestockViewProps> = ({
         </div>
 
         {/* Note operatore facoltative */}
-        <div className="pt-2 border-t border-stone-800">
+        <div className="pt-2.5 border-t border-slate-700/50">
           <input
             type="text"
             value={operatorNotes}
             onChange={e => setOperatorNotes(e.target.value)}
-            placeholder="Note opzionali per questo passaggio (es. pulizia gruppo, controllo macinatura, sostituzione filtro acqua...)"
-            className="w-full px-3 py-1.5 bg-stone-800/80 border border-stone-700 rounded-lg text-xs text-stone-200 placeholder-stone-500 focus:outline-hidden focus:border-amber-500"
+            placeholder="Note opzionali (es. pulizia gruppo, macinatura, filtro acqua...)"
+            className="w-full px-3.5 py-2 bg-slate-950/70 border border-slate-700/70 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-hidden focus:border-sky-400"
           />
         </div>
       </div>

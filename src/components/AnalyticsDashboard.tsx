@@ -52,12 +52,12 @@ const SHORT_ITALIAN_MONTHS = [
 ] as const;
 
 const CATEGORY_COLORS: Record<ProductCategory, string> = {
-  caffe_calde: '#d97706',     // amber-600
-  bevande_fredde: '#0284c7',  // sky-600
-  snack_dolci: '#e11d48',     // rose-600
-  snack_salati: '#ea580c',    // orange-600
-  freschi_healthy: '#059669', // emerald-600
-  utilities: '#7c3aed',       // violet-600
+  caffe_calde: '#fbbf24',     // amber-400
+  bevande_fredde: '#38bdf8',  // sky-400
+  snack_dolci: '#fb7185',     // rose-400
+  snack_salati: '#fb923c',    // orange-400
+  freschi_healthy: '#34d399', // emerald-400
+  utilities: '#a78bfa',       // violet-400
 };
 
 type PeriodFilter = 'all' | 'year' | 'month' | '30days' | '7days' | 'today';
@@ -930,24 +930,24 @@ export const AnalyticsDashboard: React.FC = () => {
               margin={{ top: 10, right: 12, left: -12, bottom: 4 }}
               barGap={3}
             >
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 184, 244, 0.18)" />
               <XAxis
                 dataKey="shortMonth"
-                tick={{ fontSize: 11, fill: '#475569', fontWeight: 600 }}
+                tick={{ fontSize: 11, fill: '#e2e8f0', fontWeight: 700 }}
                 tickLine={false}
-                axisLine={{ stroke: '#e2e8f0' }}
+                axisLine={{ stroke: 'rgba(148, 184, 244, 0.28)' }}
               />
               <YAxis
-                tick={{ fontSize: 11, fill: '#64748b' }}
+                tick={{ fontSize: 11, fill: '#cbd5e1' }}
                 tickLine={false}
                 axisLine={false}
                 tickFormatter={(val) => (monthlyChartMetric === 'units' ? `${val}` : `€${val}`)}
               />
-              <Tooltip content={renderMonthlyTooltip} cursor={{ fill: '#f8fafc' }} />
+              <Tooltip content={renderMonthlyTooltip} cursor={{ fill: 'rgba(56, 189, 248, 0.12)' }} />
               {monthlyChartMetric === 'financial' && (
                 <Legend
                   formatter={(value) => (value === 'revenue' ? 'Fatturato (€)' : 'Utile Lordo (€)')}
-                  wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }}
+                  wrapperStyle={{ fontSize: '11px', paddingTop: '8px', color: '#e2e8f0' }}
                 />
               )}
 
@@ -1188,11 +1188,12 @@ export const AnalyticsDashboard: React.FC = () => {
                     />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#64748b' }} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 184, 244, 0.18)" />
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#cbd5e1' }} tickLine={false} axisLine={{ stroke: 'rgba(148, 184, 244, 0.28)' }} />
                 <YAxis
-                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  tick={{ fontSize: 11, fill: '#cbd5e1' }}
                   tickLine={false}
+                  axisLine={false}
                   tickFormatter={(val) => (activeMetric === 'units' ? `${val}pz` : `€${val}`)}
                 />
                 <Tooltip
@@ -1201,13 +1202,15 @@ export const AnalyticsDashboard: React.FC = () => {
                     activeMetric === 'revenue' ? 'Fatturato' : activeMetric === 'profit' ? 'Guadagno Netto' : 'Pezzi Venduti',
                   ]}
                   labelFormatter={(label) => `Data: ${label}`}
-                  contentStyle={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', fontSize: '12px' }}
+                  contentStyle={{ backgroundColor: '#0b1530', borderRadius: '12px', border: '1px solid rgba(56, 189, 248, 0.45)', color: '#f8fafc', fontSize: '12px' }}
+                  itemStyle={{ color: '#f8fafc', fontWeight: 700 }}
+                  labelStyle={{ color: '#7dd3fc', fontWeight: 700, marginBottom: '4px' }}
                 />
                 <Area
                   type="monotone"
                   dataKey={activeMetric}
-                  stroke={activeMetric === 'revenue' ? '#2563eb' : activeMetric === 'profit' ? '#059669' : '#9333ea'}
-                  strokeWidth={2.5}
+                  stroke={activeMetric === 'revenue' ? '#38bdf8' : activeMetric === 'profit' ? '#34d399' : '#a78bfa'}
+                  strokeWidth={2.8}
                   fillOpacity={1}
                   fill="url(#colorMetric)"
                 />
@@ -1255,7 +1258,8 @@ export const AnalyticsDashboard: React.FC = () => {
                     </Pie>
                     <Tooltip
                       formatter={(val: number) => [formatEuro(val), 'Fatturato']}
-                      contentStyle={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '11px' }}
+                      contentStyle={{ backgroundColor: '#0b1530', borderRadius: '10px', border: '1px solid rgba(56, 189, 248, 0.45)', color: '#f8fafc', fontSize: '12px' }}
+                      itemStyle={{ color: '#f8fafc', fontWeight: 700 }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -1300,23 +1304,26 @@ export const AnalyticsDashboard: React.FC = () => {
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={machineComparisonData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b' }} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#64748b' }} tickLine={false} tickFormatter={(v) => `€${v}`} />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 184, 244, 0.18)" />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#e2e8f0', fontWeight: 600 }} tickLine={false} axisLine={{ stroke: 'rgba(148, 184, 244, 0.28)' }} />
+                <YAxis tick={{ fontSize: 11, fill: '#cbd5e1' }} tickLine={false} axisLine={false} tickFormatter={(v) => `€${v}`} />
                 <Tooltip
                   formatter={(val: number, name: string) => [
                     formatEuro(val),
                     name === 'revenue' ? 'Fatturato' : name === 'cost' ? 'Costo Merci' : 'Utile Netto',
                   ]}
-                  contentStyle={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '11px' }}
+                  cursor={{ fill: 'rgba(56, 189, 248, 0.10)' }}
+                  contentStyle={{ backgroundColor: '#0b1530', borderRadius: '10px', border: '1px solid rgba(56, 189, 248, 0.45)', color: '#f8fafc', fontSize: '12px' }}
+                  itemStyle={{ color: '#f8fafc', fontWeight: 700 }}
+                  labelStyle={{ color: '#7dd3fc', fontWeight: 700 }}
                 />
                 <Legend
                   formatter={(value) => (value === 'revenue' ? 'Fatturato' : value === 'cost' ? 'Costi Merci' : 'Guadagno')}
-                  wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }}
+                  wrapperStyle={{ fontSize: '11px', paddingTop: '10px', color: '#e2e8f0' }}
                 />
-                <Bar dataKey="revenue" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="cost" fill="#94a3b8" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="profit" fill="#10b981" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="revenue" fill="#38bdf8" radius={[5, 5, 0, 0]} />
+                <Bar dataKey="cost" fill="#64748b" radius={[5, 5, 0, 0]} />
+                <Bar dataKey="profit" fill="#34d399" radius={[5, 5, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

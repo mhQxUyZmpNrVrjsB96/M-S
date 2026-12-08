@@ -217,7 +217,7 @@ export const RoutePlanner: React.FC = () => {
                   className="absolute -translate-x-1/2 -translate-y-1/2 z-20 group cursor-pointer"
                   style={{ left: `${WAREHOUSE_DEPOT.coordinates.x}%`, top: `${WAREHOUSE_DEPOT.coordinates.y}%` }}
                 >
-                  <div className="w-9 h-9 rounded-xl bg-amber-500 text-stone-900 border-2 border-white shadow-lg flex items-center justify-center font-bold text-xs">
+                  <div className="w-9 h-9 rounded-xl bg-amber-500 text-stone-950 border-2 border-white shadow-lg flex items-center justify-center font-bold text-xs">
                     <Truck className="w-4 h-4 text-white" />
                   </div>
                   <div className="absolute top-10 left-1/2 -translate-x-1/2 bg-stone-900 text-white text-2xs px-2 py-1 rounded shadow whitespace-nowrap opacity-90">

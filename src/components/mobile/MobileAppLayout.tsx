@@ -102,8 +102,8 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
 
   return (
     <div className="min-h-screen bg-cosmic-nebula text-stone-100 flex flex-col font-sans antialiased selection:bg-amber-500 selection:text-stone-950">
-      {/* 1. TOP BAR COMPATTA E PULITA PER SMARTPHONE (56px, zero affollamento) */}
-      <header className="sticky top-0 z-40 h-14 bg-stone-950/95 backdrop-blur-xl border-b border-stone-800/90 px-3 flex items-center">
+      {/* 1. TOP BAR COMPATTA E PULITA PER SMARTPHONE (Midnight Glass) */}
+      <header className="sticky top-0 z-40 h-14 bg-[#070f24]/92 backdrop-blur-xl border-b border-indigo-400/20 px-3 flex items-center">
         <div className="max-w-lg w-full mx-auto flex items-center justify-between gap-2">
           {/* Logo compatto + titolo pagina corrente */}
           <button
@@ -112,15 +112,15 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
             className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer active:opacity-80"
             title="Torna a Carica Rapida"
           >
-            <div className="w-9 h-9 rounded-xl bg-stone-900 border border-amber-500/50 flex items-center justify-center shrink-0">
-              <span className="font-graffiti text-amber-400 text-xs font-extrabold tracking-tight">M&amp;S</span>
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500/25 via-blue-500/20 to-sky-400/25 border border-sky-400/40 flex items-center justify-center shrink-0">
+              <span className="font-graffiti text-sky-300 text-xs font-extrabold tracking-tight">M&amp;S</span>
             </div>
             <div className="min-w-0">
               <h1 className="text-[15px] font-bold text-white leading-tight truncate">
                 {TAB_TITLES[currentTab] || 'Gestionale'}
               </h1>
-              <span className="text-[11px] text-stone-400 block leading-tight truncate">
-                Take a Management H24
+              <span className="text-[11px] text-slate-400 block leading-tight truncate">
+                M&amp;S TAKE A BREAK
               </span>
             </div>
           </button>

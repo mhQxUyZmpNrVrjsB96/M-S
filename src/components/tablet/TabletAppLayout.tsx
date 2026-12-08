@@ -165,19 +165,19 @@ export const TabletAppLayout: React.FC<TabletAppLayoutProps> = ({
 
   return (
     <div className="min-h-screen bg-cosmic-nebula text-stone-100 flex flex-col font-sans antialiased selection:bg-amber-500 selection:text-stone-950 pb-20">
-      {/* 1. HEADER + NAVIGAZIONE DEDICATI TABLET (Puliti, con menu a tendina e senza sovrapposizioni) */}
-      <header ref={headerRef} className="sticky top-0 z-40 bg-stone-950/95 backdrop-blur-md border-b border-stone-800 shadow-xl">
+      {/* 1. HEADER + NAVIGAZIONE DEDICATI TABLET (Midnight Glass) */}
+      <header ref={headerRef} className="sticky top-0 z-40 bg-[#070f24]/92 backdrop-blur-xl border-b border-indigo-400/20 shadow-xl">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
           {/* Logo & Brand Tablet */}
           <div className="flex items-center gap-3 shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-stone-900 border border-amber-500/60 flex items-center justify-center shadow-sm shrink-0">
-              <span className="font-graffiti text-amber-300 text-base font-extrabold whitespace-nowrap">M&amp;S</span>
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500/25 via-blue-500/20 to-sky-400/25 border border-sky-400/40 flex items-center justify-center shadow-sm shrink-0">
+              <span className="font-graffiti text-sky-300 text-base font-extrabold whitespace-nowrap">M&amp;S</span>
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-graffiti text-sm font-black text-white tracking-wide whitespace-nowrap">M&amp;S TAKE A MANAGMENT</span>
+                <span className="font-graffiti text-sm font-black text-white tracking-wide whitespace-nowrap">M&amp;S TAKE A BREAK</span>
               </div>
-              <span className="text-[11px] text-stone-400 block leading-tight whitespace-nowrap">Punto Vendita H24</span>
+              <span className="text-[11px] text-slate-400 block leading-tight whitespace-nowrap">Punto Vendita H24</span>
             </div>
           </div>
 

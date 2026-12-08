@@ -594,16 +594,17 @@ export const QuickStoreRestock: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-150">
+    <div className="space-y-5 animate-in fade-in duration-150">
 
-      {/* Selezione dei 3 Distributori del Negozio */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {/* Selezione dei 3 Distributori del Negozio (Drink -> Snack -> Caffè) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         {orderedMachines.map((m) => {
           const isSelected = m.id === selectedMachineId;
           const totalUnits = m.slots.reduce((acc, s) => acc + s.currentStock, 0);
           const maxUnits = m.slots.reduce((acc, s) => acc + s.capacity, 0);
           const pct = maxUnits > 0 ? Math.round((totalUnits / maxUnits) * 100) : 0;
-          
+          const lowSlotsCount = m.slots.filter(s => s.currentStock <= (s.alertThreshold ?? Math.max(2, Math.floor(s.capacity * 0.25)))).length;
+
           const displayName = getMachineDisplayName(m);
           const machineIcon = displayName === 'Caffè'
             ? '☕'
@@ -615,30 +616,52 @@ export const QuickStoreRestock: React.FC = () => {
             <button
               key={m.id}
               onClick={() => setSelectedMachineId(m.id)}
-              className={`text-left p-4 rounded-2xl border transition-all cursor-pointer ${
+              className={`text-left p-4 rounded-2xl transition-all cursor-pointer ${
                 isSelected
-                  ? 'bg-stone-900 text-white border-2 border-amber-500 shadow-xl shadow-orange-500/10 scale-[1.01]'
-                  : 'bg-white text-stone-900 border border-stone-200 hover:border-amber-400 hover:shadow-md'
+                  ? 'midnight-card-active text-white scale-[1.01]'
+                  : 'midnight-card text-slate-100 hover:border-sky-400/60 hover:text-white'
               }`}
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <span className="text-lg leading-none">{machineIcon}</span>
-                  <h3 className="font-bold text-base leading-none">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center space-x-2.5 min-w-0">
+                  <span className="text-xl leading-none shrink-0">{machineIcon}</span>
+                  <h3 className="font-outfit font-extrabold text-base leading-none text-white truncate">
                     {displayName}
                   </h3>
                 </div>
-                <span className={`text-xs font-bold ${
-                  pct <= 30 ? (isSelected ? 'text-rose-400' : 'text-rose-600') : (isSelected ? 'text-emerald-400' : 'text-emerald-600')
+                <span className={`text-xs font-mono tabular-nums font-extrabold px-2 py-0.5 rounded-md border shrink-0 ${
+                  pct <= 30
+                    ? 'bg-rose-500/22 border-rose-400/55 text-rose-200'
+                    : pct <= 60
+                    ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
+                    : 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
                 }`}>
                   {pct}% pieno
                 </span>
               </div>
-              <div className="flex items-center justify-end mt-2">
-                <span className={`text-2xs font-mono ${isSelected ? 'text-stone-400' : 'text-stone-500'}`}>
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <div className="flex-1 h-2 rounded-full bg-slate-950/90 border border-slate-700/70 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all ${
+                      pct <= 30
+                        ? 'bg-gradient-to-r from-rose-500 to-amber-400'
+                        : 'bg-gradient-to-r from-indigo-400 via-sky-400 to-emerald-400'
+                    }`}
+                    style={{ width: `${Math.min(100, Math.max(4, pct))}%` }}
+                  />
+                </div>
+                <span className="text-xs font-mono tabular-nums font-semibold text-slate-200 shrink-0">
                   {m.slots?.length || 0} {m.type === 'caffe_calde' ? 'cassetti' : 'spirali'}
                 </span>
               </div>
+              {lowSlotsCount > 0 && (
+                <div className="mt-2 flex items-center justify-between text-[11px] font-semibold">
+                  <span className="text-amber-300">
+                    {lowSlotsCount} {m.type === 'caffe_calde' ? 'cassetti bassi' : 'spirali da ricaricare'}
+                  </span>
+                  {isSelected && <span className="text-sky-300 font-bold">Attivo</span>}
+                </div>
+              )}
             </button>
           );
         })}
@@ -651,9 +674,9 @@ export const QuickStoreRestock: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsEditSpiralsOpen(true)}
-              className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition-all cursor-pointer shadow-xs"
+              className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/35 text-xs font-bold transition-all cursor-pointer"
             >
-              <Sliders className="w-3.5 h-3.5 text-amber-700" />
+              <Sliders className="w-3.5 h-3.5 text-sky-400" />
               <span>Configura Cassetti a Mano</span>
             </button>
           </div>
@@ -668,14 +691,14 @@ export const QuickStoreRestock: React.FC = () => {
         </div>
       ) : (
         <>
-          {/* Lista Prodotti e Compilazione Touch */}
-          <div className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
-        <div className="px-5 py-4 border-b border-stone-200 bg-stone-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center space-x-2">
-            <h2 className="font-bold text-stone-900 text-sm">
+          {/* Lista Prodotti e Compilazione Touch - Midnight Glass High Contrast */}
+          <div className="midnight-card rounded-2xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-sky-300/20 bg-[#081026]/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center space-x-2.5">
+            <h2 className="font-outfit font-extrabold text-white text-base sm:text-lg">
               {getMachineDisplayName(activeMachine)}
             </h2>
-            <span className="text-2xs font-mono font-bold px-2 py-0.5 rounded bg-stone-200 text-stone-700">
+            <span className="text-xs font-mono tabular-nums font-semibold px-2 py-0.5 rounded-md bg-slate-800/90 border border-slate-600/60 text-slate-200">
               {rowData.length} {unitTermPluralLower}
             </span>
           </div>
@@ -684,18 +707,18 @@ export const QuickStoreRestock: React.FC = () => {
             <button
               type="button"
               onClick={handleFillAllMax}
-              className="inline-flex items-center justify-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs transition-colors cursor-pointer shadow-2xs"
+              className="inline-flex items-center justify-center space-x-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/22 hover:bg-emerald-500/32 text-emerald-100 border border-emerald-400/55 font-bold text-xs transition-colors cursor-pointer whitespace-nowrap shadow-xs"
             >
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+              <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
               <span>Riempi tutti al massimo</span>
             </button>
 
             <button
               type="button"
               onClick={() => setIsEditSpiralsOpen(true)}
-              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition-all cursor-pointer shadow-2xs"
+              className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-indigo-500/22 hover:bg-indigo-500/32 text-indigo-100 border border-indigo-400/50 text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
             >
-              <Sliders className="w-3.5 h-3.5 text-amber-700" />
+              <Sliders className="w-3.5 h-3.5 text-sky-300" />
               <span>Configura {unitTermPlural} a Mano</span>
             </button>
           </div>
@@ -703,21 +726,21 @@ export const QuickStoreRestock: React.FC = () => {
 
         {/* Barra di Ricerca Prodotto o Numero Spirale */}
         {rowData.length > 0 && (
-          <div className="px-5 py-3 border-b border-stone-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="px-5 py-3 border-b border-sky-300/18 bg-[#070e21]/85 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-sky-300 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={`Cerca prodotto per nome o numero ${unitTermLower}...`}
-                className="w-full pl-9 pr-9 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl text-stone-900 placeholder:text-stone-400 focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-hidden transition-all"
+                className="w-full pl-9 pr-9 py-2 text-xs sm:text-sm bg-[#040917] border border-sky-400/35 rounded-xl text-white placeholder:text-slate-400 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30 focus:outline-hidden transition-all"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-md cursor-pointer transition-colors"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white hover:bg-slate-800 rounded-md cursor-pointer transition-colors"
                   title="Cancella ricerca"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -725,56 +748,50 @@ export const QuickStoreRestock: React.FC = () => {
               )}
             </div>
             {searchQuery.trim() && (
-              <span className="text-xs text-stone-500 font-medium tabular-nums">
-                Trovate <strong className="text-stone-900">{filteredRowData.length}</strong> su {rowData.length} {unitTermPluralLower}
+              <span className="text-xs text-slate-400 font-medium tabular-nums">
+                Trovate <strong className="text-white">{filteredRowData.length}</strong> su {rowData.length} {unitTermPluralLower}
               </span>
             )}
           </div>
         )}
 
         {rowData.length === 0 ? (
-          <div className="p-10 text-center bg-stone-50/50 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+          <div className="p-10 text-center bg-slate-950/30 space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-indigo-500/15 text-sky-400 border border-indigo-400/30 flex items-center justify-center mx-auto">
               <Sliders className="w-6 h-6" />
             </div>
-            <h3 className="text-sm font-bold text-stone-900">
+            <h3 className="text-sm font-bold text-white">
               Nessun {unitTermLower} configurato per questo distributore
             </h3>
-            <p className="text-xs text-stone-500 max-w-md mx-auto leading-relaxed">
-              Tutti i dati, i {unitTermPluralLower} e le capienze massime sono stati azzerati come richiesto. Puoi inserire a mano i {unitTermPluralLower} reali con i relativi codici (A1, A2...), prodotti, prezzi e capienze.
-            </p>
             <button
               type="button"
               onClick={() => setIsEditSpiralsOpen(true)}
-              className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs transition-all shadow-sm cursor-pointer"
+              className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 hover:from-indigo-400 hover:to-sky-400 text-white font-bold text-xs transition-all shadow-sm cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>+ Aggiungi {unitTermPlural} a Mano Ora</span>
+              <span>Aggiungi {unitTermPlural} Ora</span>
             </button>
           </div>
         ) : filteredRowData.length === 0 ? (
-          <div className="p-10 text-center bg-stone-50/40 space-y-3">
-            <div className="w-11 h-11 rounded-2xl bg-stone-100 text-stone-400 flex items-center justify-center mx-auto">
+          <div className="p-10 text-center bg-slate-950/30 space-y-3">
+            <div className="w-11 h-11 rounded-2xl bg-slate-800/70 text-slate-400 flex items-center justify-center mx-auto">
               <Search className="w-5 h-5" />
             </div>
-            <h3 className="text-sm font-bold text-stone-800">
+            <h3 className="text-sm font-bold text-white">
               Nessun risultato per &ldquo;{searchQuery.trim()}&rdquo;
             </h3>
-            <p className="text-xs text-stone-500">
-              Nessun prodotto o numero {unitTermLower} corrisponde alla ricerca in questo distributore.
-            </p>
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-xs font-bold cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold cursor-pointer transition-colors"
             >
               <X className="w-3.5 h-3.5" />
               <span>Mostra tutte le {unitTermPluralLower}</span>
             </button>
           </div>
         ) : (
-          <div className="divide-y divide-stone-100">
-          {filteredRowData.map(({ row, originalIndex }) => {
+          <div className="divide-y divide-slate-800/70">
+          {filteredRowData.map(({ row }) => {
             // Calcolo previsione scarico FIFO per i pezzi ricaricati (row.added)
             const availableBatches = purchases
               .filter(p => p.productId === row.productId && p.remainingUnits > 0)
@@ -796,11 +813,21 @@ export const QuickStoreRestock: React.FC = () => {
             }
 
             const isBatchOpen = !!expandedBatchSlots[row.slotId];
+            const isEmptySlot = row.counted === 0 && row.added === 0;
+            const isLowSlot = !isEmptySlot && row.counted <= Math.max(2, Math.floor(row.capacity * 0.25)) && row.added === 0;
+            const rowAccentClass =
+              row.added > 0
+                ? 'border-l-4 border-l-emerald-400 bg-emerald-500/[0.06]'
+                : isEmptySlot
+                ? 'border-l-4 border-l-rose-400 bg-rose-500/[0.07]'
+                : isLowSlot
+                ? 'border-l-4 border-l-amber-400 bg-amber-500/[0.05]'
+                : 'border-l-4 border-l-transparent';
 
             return (
-              <div 
+              <div
                 key={row.slotId}
-                className="p-4 sm:p-5 hover:bg-stone-50/50 transition-colors flex flex-col gap-3"
+                className={`p-4 sm:px-5 sm:py-4 hover:bg-sky-500/[0.06] transition-colors flex flex-col gap-3 ${rowAccentClass}`}
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   {/* Info Prodotto e Prezzo */}
@@ -823,23 +850,23 @@ export const QuickStoreRestock: React.FC = () => {
                               (e.target as HTMLInputElement).blur();
                             }
                           }}
-                          className="font-mono tabular-nums text-base sm:text-lg font-black bg-stone-900 text-amber-300 px-2.5 py-1.5 rounded-xl border border-stone-800 hover:border-amber-400 focus:bg-white focus:text-stone-950 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/30 w-20 sm:w-24 text-center transition-all shadow-2xs shrink-0"
+                          className="font-mono tabular-nums text-base sm:text-lg font-extrabold bg-indigo-500/25 text-sky-200 px-2.5 py-1.5 rounded-xl border border-sky-400/50 hover:border-sky-300 focus:bg-slate-950 focus:text-white focus:border-sky-300 focus:ring-2 focus:ring-sky-400/40 w-20 sm:w-22 text-center transition-all shrink-0"
                           placeholder="N°"
                           title="Numero spirale a piacere (tocca per modificare; si riordina automaticamente)"
                         />
-                        <h3 className="text-base sm:text-lg font-extrabold text-stone-950 tracking-tight leading-snug">
+                        <h3 className="text-base sm:text-[17px] font-extrabold text-white tracking-tight leading-snug">
                           {row.productName}
                         </h3>
                       </div>
 
                       <div className="flex items-center gap-1 shrink-0 pt-0.5">
                         {slotIdConfirmingDelete === row.slotId ? (
-                          <div className="flex items-center space-x-1 bg-white border border-rose-300 rounded px-1.5 py-0.5 shadow-2xs animate-in fade-in">
-                            <span className="text-3xs font-bold text-rose-700">Eliminare {unitTermLower}?</span>
+                          <div className="flex items-center space-x-1 bg-slate-950 border border-rose-500/50 rounded-lg px-2 py-1 animate-in fade-in">
+                            <span className="text-3xs font-bold text-rose-300">Eliminare?</span>
                             <button
                               type="button"
                               onClick={() => setSlotIdConfirmingDelete(null)}
-                              className="text-3xs text-stone-600 hover:text-stone-900 px-1 font-semibold cursor-pointer"
+                              className="text-3xs text-slate-400 hover:text-white px-1 font-semibold cursor-pointer"
                             >
                               No
                             </button>
@@ -850,7 +877,7 @@ export const QuickStoreRestock: React.FC = () => {
                                 deleteSlotFromMachine(activeMachine.id, row.slotId);
                                 setSlotIdConfirmingDelete(null);
                               }}
-                              className="text-3xs text-white bg-rose-600 hover:bg-rose-700 font-bold px-1.5 py-0.5 rounded cursor-pointer shadow-2xs"
+                              className="text-3xs text-white bg-rose-600 hover:bg-rose-500 font-bold px-1.5 py-0.5 rounded cursor-pointer"
                             >
                               Sì
                             </button>
@@ -864,7 +891,7 @@ export const QuickStoreRestock: React.FC = () => {
                                 setInitialFocusSlotId(row.slotId);
                                 setIsEditSpiralsOpen(true);
                               }}
-                              className="p-1.5 text-stone-400 hover:text-amber-700 hover:bg-stone-100 rounded-lg transition-colors cursor-pointer"
+                              className="p-1.5 text-slate-400 hover:text-sky-300 hover:bg-slate-800/80 rounded-lg transition-colors cursor-pointer"
                               title={`Configura prodotto, capienza e allarmi di questo ${unitTermLower}`}
                             >
                               <Edit3 className="w-3.5 h-3.5" />
@@ -873,7 +900,7 @@ export const QuickStoreRestock: React.FC = () => {
                               type="button"
                               id={`btn-delete-quick-${row.slotId}`}
                               onClick={() => setSlotIdConfirmingDelete(row.slotId)}
-                              className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                              className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 rounded-lg transition-colors cursor-pointer"
                               title={`Elimina questo ${unitTermLower} dal distributore`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -883,7 +910,7 @@ export const QuickStoreRestock: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mt-2.5 text-xs text-stone-600">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mt-2.5 text-xs text-slate-300">
                       <span className="inline-flex items-center">
                         Prezzo ivato:
                         <SmartNumberInput
@@ -892,46 +919,46 @@ export const QuickStoreRestock: React.FC = () => {
                           defaultValueIfEmpty={0.1}
                           value={row.price}
                           onChange={(val) => setPrice(row.slotId, Number(val))}
-                          className="w-14 ml-1 px-1.5 py-0.5 text-center font-mono tabular-nums font-bold text-stone-900 border border-stone-300 rounded focus:ring-1 focus:ring-emerald-500 bg-white text-xs"
+                          className="w-15 ml-1.5 px-1.5 py-0.5 text-center font-mono tabular-nums font-extrabold text-white border border-sky-400/40 rounded-md focus:ring-2 focus:ring-sky-400/40 focus:border-sky-300 bg-[#050b1c] text-xs"
                           title="Tocca per cambiare prezzo di vendita al volo (IVA compresa)"
                         />
-                        <span className="ml-0.5">€</span>
+                        <span className="ml-1 text-slate-200 font-semibold">€</span>
                       </span>
 
-                      <span className="text-stone-300">·</span>
-                      <span>Capienza: <strong className="text-stone-800 tabular-nums">{row.capacity} pz</strong></span>
+                      <span className="text-slate-500">·</span>
+                      <span>Capienza: <strong className="text-white font-mono tabular-nums">{row.capacity} pz</strong></span>
 
-                      <span className="text-stone-300">·</span>
-                      <span className="text-stone-700">
-                        Margine: <strong className="text-emerald-700 tabular-nums">+{formatEuro(Math.max(0, row.price - row.unitCost))}</strong> ({row.price > 0 ? (((row.price - row.unitCost) / row.price) * 100).toFixed(0) : 0}%)
+                      <span className="text-slate-500">·</span>
+                      <span>
+                        Margine: <strong className="text-emerald-300 font-mono tabular-nums">+{formatEuro(Math.max(0, row.price - row.unitCost))}</strong> <span className="text-slate-300">({row.price > 0 ? (((row.price - row.unitCost) / row.price) * 100).toFixed(0) : 0}%)</span>
                       </span>
 
-                      <span className="text-stone-300">·</span>
+                      <span className="text-slate-500">·</span>
                       <span>
                         Magazzino:{' '}
-                        <strong className="text-stone-800 tabular-nums">
+                        <strong className={`font-mono tabular-nums ${row.warehouseStock <= 0 ? 'text-rose-300' : 'text-white'}`}>
                           {row.warehouseStock} pz
                           {row.availableWarehouse < row.warehouseStock && (
-                            <span className="text-stone-400 font-normal ml-1">
+                            <span className="text-sky-300 font-normal ml-1">
                               ({row.availableWarehouse} liberi)
                             </span>
                           )}
                         </strong>
                       </span>
 
-                      <span className="text-stone-300">·</span>
+                      <span className="text-slate-500">·</span>
                       <button
                         type="button"
                         onClick={() => toggleBatchDetails(row.slotId)}
                         aria-expanded={isBatchOpen}
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-2xs font-semibold transition-colors cursor-pointer select-none ${
                           isBatchOpen
-                            ? 'bg-stone-100 border-stone-300 text-stone-900'
-                            : 'bg-white border-stone-200 text-stone-500 hover:text-stone-800 hover:border-stone-300'
+                            ? 'bg-indigo-500/28 border-sky-400/55 text-white'
+                            : 'bg-slate-900/80 border-slate-600/60 text-slate-200 hover:text-white hover:border-sky-400/50'
                         }`}
                         title="Mostra o nascondi le informazioni sul lotto"
                       >
-                        <Layers className="w-3 h-3" />
+                        <Layers className="w-3 h-3 text-sky-300" />
                         <span>{isBatchOpen ? 'Nascondi lotto' : 'Dettagli lotto'}</span>
                         {isBatchOpen ? (
                           <ChevronUp className="w-3 h-3" />
@@ -941,26 +968,26 @@ export const QuickStoreRestock: React.FC = () => {
                       </button>
 
                       {row.added > 0 && remainingToDeduct > 0 && !isBatchOpen && (
-                        <span className="text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded font-semibold border border-amber-200 text-2xs">
+                        <span className="text-amber-200 text-2xs font-bold">
                           ⚠️ {remainingToDeduct} pz oltre scorte
                         </span>
                       )}
                     </div>
                   </div>
 
-                  {/* Blocco Input Rimasti e Caricati */}
-                  <div className="flex flex-wrap items-center gap-4 sm:gap-6 bg-stone-50/80 p-3 rounded-xl border border-stone-200">
+                  {/* Blocco Input Rimasti e Caricati - High Contrast Functional Zone */}
+                  <div className="flex flex-wrap items-center gap-4 sm:gap-5 bg-[#050b1c] p-3.5 rounded-xl border border-sky-400/32 shadow-inner">
                     {/* 1. Rimasti dentro */}
                     <div className="flex flex-col items-center">
                       <div className="flex items-center justify-center gap-1.5">
-                        <span className="text-2xs font-bold text-amber-900 uppercase tracking-wide">
+                        <span className="text-2xs font-black text-[#ff2bd6] drop-shadow-[0_0_8px_rgba(255,43,214,0.55)] uppercase tracking-wide">
                           1. Rimasti dentro
                         </span>
                         {!row.showRemovedInput && (row.removed || 0) === 0 && (
                           <button
                             type="button"
                             onClick={() => toggleShowRemovedInput(row.slotId)}
-                            className="p-0.5 rounded text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                            className="p-1 rounded-md text-slate-300 hover:text-rose-300 hover:bg-rose-500/20 border border-transparent hover:border-rose-400/40 transition-colors cursor-pointer"
                             title="Segna pezzi scaduti o resi (non verranno contati come venduti)"
                             aria-label="Segna pezzi scaduti o resi"
                           >
@@ -968,11 +995,11 @@ export const QuickStoreRestock: React.FC = () => {
                           </button>
                         )}
                       </div>
-                      <div className="flex items-center space-x-1 mt-1">
+                      <div className="flex items-center space-x-1.5 mt-1.5">
                         <button
                           type="button"
                           onClick={() => setCounted(row.slotId, row.counted - 1)}
-                          className="w-8 h-8 rounded-lg bg-white border border-stone-300 hover:bg-stone-100 active:scale-95 flex items-center justify-center font-bold text-stone-700 cursor-pointer"
+                          className="w-8 h-8 rounded-lg bg-slate-800 border border-[#ff2bd6]/60 hover:bg-[#ff2bd6]/25 hover:border-[#ff2bd6] active:scale-95 flex items-center justify-center font-bold text-white cursor-pointer transition-colors"
                         >
                           <Minus className="w-4 h-4" />
                         </button>
@@ -982,22 +1009,22 @@ export const QuickStoreRestock: React.FC = () => {
                           value={row.counted}
                           defaultValueIfEmpty={0}
                           onChange={(val) => setCounted(row.slotId, val)}
-                          className="w-16 h-8 text-center font-extrabold text-sm text-amber-950 bg-amber-50 border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                          className="w-16 h-8 text-center font-mono tabular-nums font-black text-base text-white bg-[#ff2bd6]/25 border-2 border-[#ff2bd6] shadow-[0_0_12px_-2px_rgba(255,43,214,0.55)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#ff2bd6]"
                         />
                         <button
                           type="button"
                           onClick={() => setCounted(row.slotId, row.counted + 1)}
-                          className="w-8 h-8 rounded-lg bg-white border border-stone-300 hover:bg-stone-100 active:scale-95 flex items-center justify-center font-bold text-stone-700 cursor-pointer"
+                          className="w-8 h-8 rounded-lg bg-slate-800 border border-[#ff2bd6]/60 hover:bg-[#ff2bd6]/25 hover:border-[#ff2bd6] active:scale-95 flex items-center justify-center font-bold text-white cursor-pointer transition-colors"
                         >
                           <Plus className="w-4 h-4" />
                         </button>
                       </div>
-                      <span className="text-2xs text-stone-400 mt-0.5">da precedente {row.previousStock}</span>
+                      <span className="text-2xs text-slate-300 font-mono tabular-nums mt-1">da prec. <strong className="text-white">{row.previousStock}</strong></span>
 
                       {/* Controllo Prodotti Tolti/Rimossi non venduti (scaduti/resi) */}
                       {(row.showRemovedInput || (row.removed || 0) > 0) && (
-                        <div className="mt-1.5 p-1.5 bg-rose-50 border border-rose-200 rounded-lg flex flex-col items-center animate-in fade-in text-3xs">
-                          <div className="flex items-center justify-between w-full space-x-1 text-rose-800 font-bold">
+                        <div className="mt-1.5 p-2 bg-rose-950/75 border border-rose-400/60 rounded-lg flex flex-col items-center animate-in fade-in text-3xs">
+                          <div className="flex items-center justify-between w-full space-x-1 text-rose-200 font-bold">
                             <span>Tolti (non venduti):</span>
                             <button
                               type="button"
@@ -1005,17 +1032,17 @@ export const QuickStoreRestock: React.FC = () => {
                                 setRemoved(row.slotId, 0);
                                 toggleShowRemovedInput(row.slotId);
                               }}
-                              className="text-stone-400 hover:text-stone-600 cursor-pointer"
+                              className="text-slate-300 hover:text-white cursor-pointer"
                               title="Chiudi"
                             >
                               ✕
                             </button>
                           </div>
-                          <div className="flex items-center space-x-1 mt-0.5">
+                          <div className="flex items-center space-x-1 mt-1">
                             <button
                               type="button"
                               onClick={() => setRemoved(row.slotId, (row.removed || 0) - 1)}
-                              className="w-5 h-5 rounded bg-white border border-rose-300 text-rose-700 font-bold flex items-center justify-center cursor-pointer"
+                              className="w-5 h-5 rounded bg-slate-900 border border-rose-400/60 text-rose-200 font-bold flex items-center justify-center cursor-pointer"
                             >
                               −
                             </button>
@@ -1024,22 +1051,22 @@ export const QuickStoreRestock: React.FC = () => {
                               min={0}
                               value={row.removed}
                               onChange={(e) => setRemoved(row.slotId, parseInt(e.target.value) || 0)}
-                              className="w-8 h-5 text-center font-bold text-rose-950 bg-white border border-rose-300 rounded"
+                              className="w-9 h-5 text-center font-mono font-bold text-white bg-slate-950 border border-rose-400/60 rounded"
                             />
                             <button
                               type="button"
                               onClick={() => setRemoved(row.slotId, (row.removed || 0) + 1)}
-                              className="w-5 h-5 rounded bg-white border border-rose-300 text-rose-700 font-bold flex items-center justify-center cursor-pointer"
+                              className="w-5 h-5 rounded bg-slate-900 border border-rose-400/60 text-rose-200 font-bold flex items-center justify-center cursor-pointer"
                             >
                               +
                             </button>
                           </div>
-                          <label className="flex items-center space-x-1 text-3xs text-rose-900 mt-1 cursor-pointer">
+                          <label className="flex items-center space-x-1 text-3xs text-rose-100 mt-1 cursor-pointer">
                             <input
                               type="checkbox"
                               checked={row.returnRemovedToWarehouse}
                               onChange={(e) => setRemoved(row.slotId, row.removed, e.target.checked)}
-                              className="rounded text-rose-600"
+                              className="rounded text-rose-500"
                             />
                             <span>Reso a magazzino</span>
                           </label>
@@ -1048,27 +1075,33 @@ export const QuickStoreRestock: React.FC = () => {
                     </div>
 
                     {/* 2. Risultato Venduto & Guadagno Netto FIFO */}
-                    <div className="flex flex-col items-center justify-center min-w-[85px] border-r border-stone-200 pr-3 sm:pr-4">
-                      <span className="text-2xs font-bold text-stone-500 uppercase tracking-wide">
+                    <div
+                      className={`flex flex-col items-center justify-center min-w-[96px] px-3.5 py-2 rounded-xl border transition-all ${
+                        row.sold > 0
+                          ? 'bg-emerald-500/15 border-emerald-400/45'
+                          : 'bg-slate-900/55 border-slate-700/55'
+                      }`}
+                    >
+                      <span className={`text-2xs font-extrabold uppercase tracking-wide ${row.sold > 0 ? 'text-emerald-200' : 'text-slate-300'}`}>
                         Venduto
                       </span>
-                      <span className="text-base font-extrabold text-stone-900 mt-0.5">
+                      <span className="text-base font-mono tabular-nums font-black text-white mt-0.5">
                         {row.sold} pz
                       </span>
-                      <span className="text-2xs text-stone-500">
+                      <span className="text-xs font-mono tabular-nums font-bold text-slate-200">
                         {formatEuro(row.revenue)}
                       </span>
                       {row.sold > 0 && (
                         <div className="mt-1 text-center">
-                          <span className="text-2xs font-extrabold text-emerald-700 block">
+                          <span className="text-xs font-mono tabular-nums font-black text-emerald-300 block">
                             +{formatEuro(row.profit)}
                           </span>
-                          <span className="text-3xs text-emerald-600 font-semibold">
-                            (utile {row.marginPct.toFixed(0)}%)
+                          <span className="text-3xs text-emerald-200 font-semibold">
+                            ({row.marginPct.toFixed(0)}%)
                           </span>
                           {row.consumptions && row.consumptions.length > 1 && (
-                            <span 
-                              className="text-3xs text-amber-800 bg-amber-50 px-1 py-0.5 rounded border border-amber-200 block mt-1 font-semibold"
+                            <span
+                              className="text-3xs text-amber-200 block mt-0.5 font-semibold"
                               title={`Multi-lotto FIFO: ${row.consumptions.map(c => `${c.units}pz @ ${formatEuro(c.unitCost)}`).join(' + ')}`}
                             >
                               FIFO Multi-lotto
@@ -1080,18 +1113,18 @@ export const QuickStoreRestock: React.FC = () => {
 
                     {/* 3. Aggiunti / Ricaricati */}
                     <div className="flex flex-col items-center">
-                      <div className="flex items-center justify-between w-full">
-                        <span className={`text-2xs font-bold uppercase tracking-wide ${row.warehouseStock <= 0 ? 'text-stone-400' : 'text-blue-900'}`}>
+                      <div className="flex items-center justify-between w-full gap-2">
+                        <span className={`text-2xs font-extrabold uppercase tracking-wide ${row.warehouseStock <= 0 ? 'text-slate-400' : 'text-sky-300'}`}>
                           2. Carica ora
                         </span>
                         <button
                           type="button"
                           disabled={row.availableWarehouse <= 0}
                           onClick={() => fillSlotMax(row.slotId)}
-                          className={`text-2xs font-semibold ml-2 ${
+                          className={`text-2xs font-extrabold px-2 py-0.5 rounded-md border transition-colors ${
                             row.availableWarehouse <= 0
-                              ? 'text-stone-300 cursor-not-allowed'
-                              : 'text-blue-600 hover:text-blue-800 underline cursor-pointer'
+                              ? 'bg-slate-900/50 border-slate-800 text-slate-500 cursor-not-allowed'
+                              : 'bg-sky-500/22 border-sky-400/55 text-sky-100 hover:bg-sky-500/35 hover:text-white cursor-pointer'
                           }`}
                           title={
                             row.warehouseStock <= 0
@@ -1104,15 +1137,15 @@ export const QuickStoreRestock: React.FC = () => {
                           + Max
                         </button>
                       </div>
-                      <div className="flex items-center space-x-1 mt-1">
+                      <div className="flex items-center space-x-1.5 mt-1.5">
                         <button
                           type="button"
                           disabled={row.added <= 0}
                           onClick={() => setAdded(row.slotId, row.added - 1)}
-                          className={`w-8 h-8 rounded-lg border flex items-center justify-center font-bold active:scale-95 ${
+                          className={`w-8 h-8 rounded-lg border flex items-center justify-center font-bold active:scale-95 transition-colors ${
                             row.added <= 0
-                              ? 'bg-stone-50 border-stone-200 text-stone-300 cursor-not-allowed'
-                              : 'bg-white border-stone-300 hover:bg-stone-100 text-stone-700 cursor-pointer'
+                              ? 'bg-slate-900/40 border-slate-800 text-slate-600 cursor-not-allowed'
+                              : 'bg-slate-800 border-slate-500/70 hover:bg-slate-700 hover:border-sky-300 text-white cursor-pointer'
                           }`}
                         >
                           <Minus className="w-4 h-4" />
@@ -1124,10 +1157,10 @@ export const QuickStoreRestock: React.FC = () => {
                           defaultValueIfEmpty={0}
                           disabled={row.warehouseStock <= 0 || (row.availableWarehouse <= 0 && row.added === 0)}
                           onChange={(val) => setAdded(row.slotId, val)}
-                          className={`w-16 h-8 text-center font-extrabold text-sm rounded-lg ${
+                          className={`w-16 h-8 text-center font-mono tabular-nums font-black text-base rounded-lg ${
                             row.warehouseStock <= 0 || (row.availableWarehouse <= 0 && row.added === 0)
-                              ? 'bg-stone-100 text-stone-400 border border-stone-200 cursor-not-allowed'
-                              : 'text-blue-950 bg-blue-50 border border-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500'
+                              ? 'bg-slate-900/50 text-slate-500 border border-slate-800 cursor-not-allowed'
+                              : 'text-sky-100 bg-sky-500/20 border border-sky-400/65 focus:outline-none focus:ring-2 focus:ring-sky-300/60'
                           }`}
                           title={
                             row.warehouseStock <= 0
@@ -1145,12 +1178,12 @@ export const QuickStoreRestock: React.FC = () => {
                             (row.counted + row.added) >= row.capacity
                           }
                           onClick={() => setAdded(row.slotId, row.added + 1)}
-                          className={`w-8 h-8 rounded-lg border flex items-center justify-center font-bold active:scale-95 ${
+                          className={`w-8 h-8 rounded-lg border flex items-center justify-center font-bold active:scale-95 transition-colors ${
                             row.warehouseStock <= 0 ||
                             row.availableWarehouse <= 0 ||
                             (row.counted + row.added) >= row.capacity
-                              ? 'bg-stone-50 border-stone-200 text-stone-300 cursor-not-allowed'
-                              : 'bg-white border-stone-300 hover:bg-stone-100 text-stone-700 cursor-pointer'
+                              ? 'bg-slate-900/40 border-slate-800 text-slate-600 cursor-not-allowed'
+                              : 'bg-sky-500/25 border-sky-400/60 hover:bg-sky-500/40 text-white cursor-pointer'
                           }`}
                           title={
                             row.warehouseStock <= 0
@@ -1167,16 +1200,16 @@ export const QuickStoreRestock: React.FC = () => {
                       </div>
 
                       {row.warehouseStock <= 0 ? (
-                        <span className="text-3xs font-medium text-stone-500 bg-stone-100 border border-stone-200 px-1.5 py-0.5 rounded mt-1 flex items-center gap-0.5">
+                        <span className="text-3xs font-semibold text-rose-300 mt-1">
                           Magazzino 0 pz
                         </span>
                       ) : row.availableWarehouse <= 0 && row.added === 0 ? (
-                        <span className="text-3xs font-medium text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded mt-1">
+                        <span className="text-3xs font-semibold text-amber-200 mt-1">
                           Scorte già assegnate
                         </span>
                       ) : (
-                        <span className="text-2xs text-stone-400 mt-0.5">
-                          Nuova scorta: <strong>{row.resultingStock}</strong>/{row.capacity}
+                        <span className="text-2xs text-slate-300 font-mono tabular-nums mt-1">
+                          Nuova: <strong className="text-white">{row.resultingStock}</strong>/{row.capacity}
                         </span>
                       )}
                     </div>
@@ -1185,42 +1218,42 @@ export const QuickStoreRestock: React.FC = () => {
 
                 {/* Tendina a scomparsa per dettagli lotto e prelievo FIFO */}
                 {isBatchOpen && (
-                  <div className="bg-stone-50 px-3.5 py-2.5 rounded-xl border border-stone-200 flex flex-col gap-2 text-2xs">
-                    <div className="flex flex-wrap items-center gap-2 text-stone-700">
-                      <span className="font-bold text-stone-700 flex items-center gap-1">
-                        <Layers className="w-3.5 h-3.5 text-emerald-600" />
+                  <div className="bg-slate-950/70 px-3.5 py-2.5 rounded-xl border border-slate-700/45 flex flex-col gap-2 text-2xs">
+                    <div className="flex flex-wrap items-center gap-2 text-slate-300">
+                      <span className="font-bold text-slate-200 flex items-center gap-1">
+                        <Layers className="w-3.5 h-3.5 text-emerald-400" />
                         Lotto in spirale:
                       </span>
                       {row.batchNumber ? (
-                        <span className="text-emerald-900 font-mono tabular-nums font-semibold bg-white px-2 py-0.5 rounded border border-emerald-200">
+                        <span className="text-emerald-300 font-mono tabular-nums font-semibold">
                           {row.batchNumber} · costo ivato {formatEuro(row.unitCost)}
                         </span>
                       ) : (
-                        <span className="text-stone-600 font-mono tabular-nums">
+                        <span className="text-slate-400 font-mono tabular-nums">
                           Costo rif. ivato: {formatEuro(row.unitCost)}
                         </span>
                       )}
                     </div>
 
                     {row.added > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5 text-stone-700 pt-1.5 border-t border-stone-200/80">
-                        <span className="font-bold text-emerald-800">
+                      <div className="flex flex-wrap items-center gap-1.5 text-slate-300 pt-1.5 border-t border-slate-800">
+                        <span className="font-bold text-emerald-400">
                           Prelievo da Magazzino:
                         </span>
                         {fifoDeductionPlan.length > 0 ? (
                           fifoDeductionPlan.map((plan, idx) => (
                             <span 
                               key={idx} 
-                              className="bg-white px-2 py-0.5 rounded border border-emerald-300 font-mono tabular-nums text-emerald-900 font-medium"
+                              className="bg-slate-900 px-2 py-0.5 rounded border border-emerald-500/35 font-mono tabular-nums text-emerald-200 font-medium"
                             >
                               <strong>{plan.qty} pz</strong> da {plan.batchNumber} {plan.invoiceRef ? `(Fatt. ${plan.invoiceRef})` : ''} @ {formatEuro(plan.cost)} del {new Date(plan.date).toLocaleDateString('it-IT')}
                             </span>
                           ))
                         ) : (
-                          <span className="text-stone-500 italic">Nessun lotto fornitore presente a magazzino</span>
+                          <span className="text-slate-500 italic">Nessun lotto fornitore presente a magazzino</span>
                         )}
                         {remainingToDeduct > 0 && (
-                          <span className="text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded font-semibold border border-amber-200">
+                          <span className="text-amber-300 font-semibold">
                             ⚠️ {remainingToDeduct} pz oltre le scorte registrate
                           </span>
                         )}
@@ -1235,56 +1268,55 @@ export const QuickStoreRestock: React.FC = () => {
         )}
 
         {/* Footer con Cassa e Totali */}
-        <div className="p-5 bg-stone-50 border-t border-stone-200 flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div className="p-5 bg-[#060d20] border-t border-sky-400/28 flex flex-col md:flex-row md:items-center justify-between gap-5">
           {/* Info distributore */}
-          <div className="flex items-center space-x-2 text-stone-600">
-            <span className="p-2 rounded-lg bg-emerald-100 text-emerald-800">
+          <div className="flex items-center space-x-2.5 text-slate-200">
+            <span className="p-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/45">
               <CheckCircle2 className="w-4 h-4" />
             </span>
             <div>
-              <span className="text-xs font-bold text-stone-800 block">
+              <span className="text-sm font-extrabold text-white block">
                 {getMachineDisplayName(activeMachine)}
               </span>
-              <span className="text-2xs text-stone-500">
-                {activeMachine?.slots.length || 0} {unitTermPluralLower}
+              <span className="text-xs font-mono tabular-nums text-slate-300">
+                {activeMachine?.slots.length || 0} {unitTermPluralLower} · +{totals.totalAdded} pz caricati
               </span>
             </div>
           </div>
 
           {/* Riepilogo Vendite del distributore */}
-          <div className="flex items-center space-x-6">
+          <div className="flex flex-wrap items-center gap-6">
             <div>
-              <span className="text-2xs text-stone-500 block uppercase font-semibold">Venduto</span>
-              <span className="text-sm font-extrabold text-stone-800">{totals.totalSold} pz</span>
+              <span className="text-2xs text-slate-300 block uppercase font-bold">Venduto</span>
+              <span className="text-base font-mono tabular-nums font-black text-white">{totals.totalSold} pz</span>
             </div>
             <div>
-              <span className="text-2xs text-stone-500 block uppercase font-semibold">Incasso (Ivato)</span>
-              <span className="text-base font-extrabold text-stone-900">{formatEuro(totals.totalRevenue)}</span>
+              <span className="text-2xs text-sky-300 block uppercase font-bold">Incasso (Ivato)</span>
+              <span className="text-lg font-mono tabular-nums font-black text-white">{formatEuro(totals.totalRevenue)}</span>
             </div>
-            <div>
-              <span className="text-2xs text-emerald-600 block uppercase font-semibold">Guadagno Ivato</span>
-              <span className="text-base font-extrabold text-emerald-700">+{formatEuro(totals.totalProfit)}</span>
+            <div className="px-3 py-1.5 rounded-xl bg-emerald-500/18 border border-emerald-400/45">
+              <span className="text-2xs text-emerald-200 block uppercase font-bold">Guadagno Ivato</span>
+              <span className="text-lg font-mono tabular-nums font-black text-emerald-300">+{formatEuro(totals.totalProfit)}</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* Tasto Gigante di Salvataggio con feedback */}
-      <div className="flex justify-end pt-2">
-
+      <div className="flex justify-end pt-1">
         <button
           id="btn-confirm-quick-restock"
           type="button"
           onClick={() => setIsReviewModalOpen(true)}
-          className={`w-full sm:w-auto px-8 py-4 rounded-2xl font-bold text-base shadow-lg transition-all flex items-center justify-center space-x-3 cursor-pointer ${
+          className={`w-full sm:w-auto px-7 py-3.5 rounded-2xl font-extrabold text-sm sm:text-base shadow-lg transition-all flex items-center justify-center space-x-2.5 cursor-pointer ${
             isSaved
-              ? 'bg-emerald-700 text-white scale-[1.02]'
-              : 'bg-emerald-600 hover:bg-emerald-700 text-white hover:shadow-xl'
+              ? 'bg-emerald-500 text-slate-950 scale-[1.01]'
+              : 'bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 hover:from-emerald-400 hover:via-teal-400 hover:to-sky-400 text-slate-950 shadow-emerald-950/50'
           }`}
         >
           {isSaved ? (
             <>
-              <Check className="w-6 h-6 animate-bounce" />
+              <Check className="w-5 h-5 animate-bounce" />
               <span>CARICO REGISTRATO &amp; COPIA PRECEDENTE SALVATA!</span>
             </>
           ) : (

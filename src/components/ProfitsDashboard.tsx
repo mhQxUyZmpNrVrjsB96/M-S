@@ -534,18 +534,18 @@ export const ProfitsDashboard: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center space-x-4 text-xs font-medium">
+          <div className="flex items-center space-x-4 text-xs font-semibold">
             <div className="flex items-center space-x-1.5">
-              <span className="w-3 h-3 rounded-sm bg-emerald-500" />
-              <span className="text-stone-700">Fatturato</span>
+              <span className="w-3 h-3 rounded-sm bg-emerald-400" />
+              <span className="text-slate-200">Fatturato</span>
             </div>
             <div className="flex items-center space-x-1.5">
-              <span className="w-3 h-3 rounded-sm bg-stone-300" />
-              <span className="text-stone-700">Costo Merci</span>
+              <span className="w-3 h-3 rounded-sm bg-slate-500" />
+              <span className="text-slate-200">Costo Merci</span>
             </div>
             <div className="flex items-center space-x-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-800" />
-              <span className="text-stone-700">Utile Netto</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />
+              <span className="text-slate-200">Utile Netto</span>
             </div>
           </div>
         </div>
@@ -553,11 +553,11 @@ export const ProfitsDashboard: React.FC = () => {
         {/* SVG Bar & Height Chart */}
         <div className="h-64 w-full relative flex items-end pt-8 pb-6 px-4">
           {dailyTimeline.length === 0 ? (
-            <div className="w-full text-center text-stone-400 text-xs my-auto">
+            <div className="w-full text-center text-slate-400 text-xs my-auto">
               Nessuna vendita registrata nel periodo selezionato.
             </div>
           ) : (
-            <div className="w-full h-full flex items-end justify-around gap-2 sm:gap-6 border-b border-stone-200">
+            <div className="w-full h-full flex items-end justify-around gap-2 sm:gap-6 border-b border-sky-300/25">
               {dailyTimeline.map((item, idx) => {
                 const revHeightPct = Math.min(100, Math.max(10, (item.revenue / maxChartRevenue) * 100));
                 const costHeightPct = Math.min(100, Math.max(5, (item.cost / maxChartRevenue) * 100));
@@ -572,30 +572,30 @@ export const ProfitsDashboard: React.FC = () => {
                   >
                     {/* Tooltip on Hover */}
                     {isHovered && (
-                      <div className="absolute -top-16 bg-stone-900 text-white text-2xs p-2 rounded-lg shadow-xl whitespace-nowrap z-20 pointer-events-none">
-                        <div className="font-bold text-amber-300">{item.date}</div>
-                        <div>Fatturato: {formatEuro(item.revenue)}</div>
-                        <div className="text-stone-300">Costo: {formatEuro(item.cost)}</div>
-                        <div className="text-emerald-400 font-bold">Utile: {formatEuro(item.profit)}</div>
+                      <div className="absolute -top-20 bg-[#081026] border border-sky-400/55 text-white text-2xs p-2.5 rounded-xl shadow-2xl whitespace-nowrap z-20 pointer-events-none font-mono tabular-nums">
+                        <div className="font-sans font-bold text-sky-300 mb-0.5">{item.date}</div>
+                        <div>Fatturato: <strong className="text-white">{formatEuro(item.revenue)}</strong></div>
+                        <div className="text-slate-300">Costo: {formatEuro(item.cost)}</div>
+                        <div className="text-emerald-300 font-bold">Utile: {formatEuro(item.profit)}</div>
                       </div>
                     )}
 
                     {/* Dual Bars: Revenue & Cost */}
                     <div className="w-full flex items-end justify-center space-x-1 h-full pb-1">
                       {/* Cost bar */}
-                      <div 
-                        className="w-1/2 bg-stone-300 rounded-t-sm transition-all group-hover:bg-stone-400"
+                      <div
+                        className="w-1/2 bg-slate-500/80 rounded-t-md transition-all group-hover:bg-slate-400"
                         style={{ height: `${costHeightPct}%` }}
                       />
                       {/* Revenue bar */}
-                      <div 
-                        className="w-1/2 bg-emerald-500 rounded-t-sm transition-all group-hover:bg-emerald-600"
+                      <div
+                        className="w-1/2 bg-gradient-to-t from-emerald-500 to-teal-300 rounded-t-md transition-all group-hover:from-emerald-400 group-hover:to-sky-300"
                         style={{ height: `${revHeightPct}%` }}
                       />
                     </div>
 
                     {/* Bottom Date Label */}
-                    <span className="text-2xs font-semibold text-stone-500 truncate w-full text-center mt-2">
+                    <span className="text-2xs font-mono font-semibold text-slate-300 truncate w-full text-center mt-2">
                       {item.date}
                     </span>
                   </div>

@@ -358,7 +358,7 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
   const toggleExpandLotti = (productId: string) => {
     setExpandedLotti(prev => ({
       ...prev,
-      [productId]: prev[productId] === undefined ? false : !prev[productId]
+      [productId]: !prev[productId]
     }));
   };
 
@@ -651,7 +651,7 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
               <button
                 type="button"
                 onClick={() => setIsMultiInvoiceOpen(true)}
-                className="inline-flex items-center space-x-2 px-4 py-2.5 text-xs font-bold bg-stone-900 hover:bg-stone-800 text-amber-300 rounded-xl shadow-xs transition-colors cursor-pointer"
+                className="inline-flex items-center space-x-2 px-4 py-2.5 text-xs font-extrabold bg-gradient-to-r from-indigo-500 to-sky-500 hover:from-indigo-400 hover:to-sky-400 text-white rounded-xl shadow-md shadow-indigo-950/50 transition-all cursor-pointer"
                 title="Inserisci una fattura con uno o più prodotti e carica i relativi lotti in automatico"
               >
                 <Receipt className="w-4 h-4" />
@@ -663,7 +663,7 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
             <button
               type="button"
               onClick={handleOpenAddProduct}
-              className="inline-flex items-center space-x-2 px-4 py-2.5 text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center space-x-2 px-4 py-2.5 text-xs font-extrabold bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 rounded-xl shadow-md shadow-emerald-950/40 transition-all cursor-pointer"
             >
               <PackagePlus className="w-4 h-4" />
               <span>+ Aggiungi Nuovo Prodotto</span>
@@ -896,7 +896,7 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
               const alertThreshold = product.warehouseAlertThreshold ?? 8;
               const isCritical = stock === 0;
               const isLow = stock > 0 && stock <= alertThreshold;
-              const isLottiExpanded = expandedLotti[product.id] !== false;
+              const isLottiExpanded = !!expandedLotti[product.id];
 
               return (
                 <div
@@ -1063,7 +1063,9 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
                       <button
                         type="button"
                         onClick={() => toggleExpandLotti(product.id)}
-                        className="w-full px-3.5 py-2.5 bg-stone-50/70 hover:bg-stone-100/70 border-b border-stone-200 flex items-center justify-between text-left transition-colors cursor-pointer"
+                        className={`w-full px-3.5 py-2.5 bg-stone-50/70 hover:bg-stone-100/70 flex items-center justify-between text-left transition-colors cursor-pointer ${
+                          isLottiExpanded ? 'border-b border-stone-200' : ''
+                        }`}
                       >
                         <div className="flex items-center space-x-2">
                           <Tag className="w-3.5 h-3.5 text-stone-500" />
