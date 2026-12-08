@@ -117,12 +117,12 @@ export const SpiralsFinancialMonitor: React.FC = () => {
           </div>
 
           {/* Selettore Distributore Principale */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 min-w-0">
             <span className="text-xs font-semibold text-stone-500 whitespace-nowrap">Distributore:</span>
             <select
               value={selectedMachineId}
               onChange={(e) => setSelectedMachineId(e.target.value)}
-              className="px-3.5 py-2 text-xs font-bold bg-stone-50 border border-stone-300 rounded-xl text-stone-800 focus:bg-white focus:ring-2 focus:ring-purple-500 cursor-pointer"
+              className="w-full sm:w-auto max-w-full px-3.5 py-2 text-xs font-bold bg-stone-50 border border-stone-300 rounded-xl text-stone-800 focus:bg-white focus:ring-2 focus:ring-purple-500 cursor-pointer"
             >
               <option value="all">🏢 Tutti i Distributori (Vista Globale)</option>
               {machines.map(m => {
@@ -177,23 +177,23 @@ export const SpiralsFinancialMonitor: React.FC = () => {
       </div>
 
       {/* DATO COMPLESSIVO DELLA MACCHINETTA (o di tutte) */}
-      <div className="bg-gradient-to-br from-stone-900 via-stone-850 to-purple-950 text-white rounded-2xl p-6 border border-stone-800 shadow-lg">
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-stone-800">
-          <div className="flex items-center space-x-3">
-            <div className="p-2.5 rounded-xl bg-purple-500/20 text-purple-400 border border-purple-500/30">
+      <div className="bg-gradient-to-br from-stone-900 via-stone-850 to-purple-950 text-white rounded-2xl p-4 sm:p-6 border border-stone-800 shadow-lg">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-stone-800">
+          <div className="flex items-center space-x-3 min-w-0">
+            <div className="p-2.5 rounded-xl bg-purple-500/20 text-purple-400 border border-purple-500/30 shrink-0">
               <Store className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-2xs font-mono uppercase tracking-widest text-purple-300 block">
                 Dato Complessivo Finanziario
               </span>
-              <h3 className="text-lg font-bold text-white">
+              <h3 className="text-base sm:text-lg font-bold text-white leading-snug">
                 {activeMachine ? `${activeMachine.name} (${activeMachine.code})` : 'Tutti i Distributori Negozio H24'}
               </h3>
             </div>
           </div>
 
-          <div className="flex items-center space-x-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs shrink-0">
             <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">
               {aggregateMachineStats.activeCount} {unitTermPlural} {isCoffeeMachine ? 'Attivi' : 'Attive'}
             </span>
@@ -206,7 +206,7 @@ export const SpiralsFinancialMonitor: React.FC = () => {
         </div>
 
         {/* Griglia KPI Aggregati Macchinetta */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
           <div className="bg-stone-900/60 p-3.5 rounded-xl border border-stone-800">
             <span className="text-3xs text-stone-400 block uppercase font-medium">Pezzi Venduti Totali</span>
             <span className="text-xl font-bold font-mono text-white mt-1 block">
@@ -274,11 +274,11 @@ export const SpiralsFinancialMonitor: React.FC = () => {
         </div>
 
         {/* Filtro Stato */}
-        <div className="flex items-center space-x-1.5 bg-stone-100 p-1 rounded-lg text-xs font-medium self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-1 bg-stone-100 p-1 rounded-lg text-xs font-medium w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setStatusFilter('all')}
-            className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
+            className={`flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-md transition-colors cursor-pointer ${
               statusFilter === 'all' ? 'bg-white text-stone-900 font-bold shadow-2xs' : 'text-stone-600 hover:text-stone-900'
             }`}
           >
@@ -287,7 +287,7 @@ export const SpiralsFinancialMonitor: React.FC = () => {
           <button
             type="button"
             onClick={() => setStatusFilter('attiva')}
-            className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
+            className={`flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-md transition-colors cursor-pointer ${
               statusFilter === 'attiva' ? 'bg-white text-emerald-700 font-bold shadow-2xs' : 'text-stone-600 hover:text-stone-900'
             }`}
           >
@@ -296,7 +296,7 @@ export const SpiralsFinancialMonitor: React.FC = () => {
           <button
             type="button"
             onClick={() => setStatusFilter('chiusa')}
-            className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
+            className={`flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-md transition-colors cursor-pointer ${
               statusFilter === 'chiusa' ? 'bg-white text-amber-700 font-bold shadow-2xs' : 'text-stone-600 hover:text-stone-900'
             }`}
           >
@@ -345,21 +345,21 @@ export const SpiralsFinancialMonitor: React.FC = () => {
                     : 'bg-white border-stone-200 hover:border-purple-300 shadow-2xs'
                 }`}
               >
-                <div className="p-5">
+                <div className="p-3.5 sm:p-5">
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     {/* Info Principale Spirale & Prodotto */}
-                    <div className="flex items-start space-x-3.5">
+                    <div className="flex items-start gap-3 min-w-0">
                       {/* Badge Codice Spirale */}
-                      <div className={`w-14 h-14 rounded-xl flex flex-col items-center justify-center font-mono font-bold shrink-0 border ${
+                      <div className={`min-w-[3.5rem] px-2 h-14 rounded-xl flex flex-col items-center justify-center font-mono font-bold shrink-0 border ${
                         isClosed 
                           ? 'bg-stone-200 text-stone-600 border-stone-300'
                           : 'bg-purple-50 text-purple-800 border-purple-200'
                       }`}>
-                        <span className="text-xs text-stone-400 font-sans font-medium uppercase text-3xs">{slotItemTerm}</span>
-                        <span className="text-base font-extrabold">{spiral.label}</span>
+                        <span className="text-3xs text-stone-400 font-sans font-medium uppercase leading-none">{slotItemTerm}</span>
+                        <span className="text-sm sm:text-base font-extrabold leading-tight mt-0.5 text-center">{spiral.label}</span>
                       </div>
 
-                      <div className="space-y-1">
+                      <div className="space-y-1 min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h4 className="text-sm font-bold text-stone-900">
                             {spiral.productName}
@@ -416,9 +416,9 @@ export const SpiralsFinancialMonitor: React.FC = () => {
                     </div>
 
                     {/* Dati Finanziari Richiesti per ogni singola spirale: costi, guadagni, pezzi venduti */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-stone-200">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-stone-200">
                       {/* Pezzi Venduti Totali */}
-                      <div className="bg-stone-50 p-2.5 rounded-xl border border-stone-200/80 min-w-[95px]">
+                      <div className="bg-stone-50 p-2.5 rounded-xl border border-stone-200/80 min-w-0 sm:min-w-[95px]">
                         <span className="text-3xs text-stone-400 uppercase font-semibold block">Pezzi Venduti</span>
                         <span className="text-sm font-bold font-mono text-stone-800 block mt-0.5">
                           {spiral.totalUnitsSold} <span className="text-3xs font-normal text-stone-400">pz</span>
@@ -426,7 +426,7 @@ export const SpiralsFinancialMonitor: React.FC = () => {
                       </div>
 
                       {/* Fatturato / Incasso */}
-                      <div className="bg-stone-50 p-2.5 rounded-xl border border-stone-200/80 min-w-[95px]">
+                      <div className="bg-stone-50 p-2.5 rounded-xl border border-stone-200/80 min-w-0 sm:min-w-[95px]">
                         <span className="text-3xs text-stone-400 uppercase font-semibold block">Incasso Tot.</span>
                         <span className="text-sm font-bold font-mono text-stone-900 block mt-0.5">
                           {formatEuro(spiral.totalRevenue)}
@@ -434,7 +434,7 @@ export const SpiralsFinancialMonitor: React.FC = () => {
                       </div>
 
                       {/* Costi Merci */}
-                      <div className="bg-stone-50 p-2.5 rounded-xl border border-stone-200/80 min-w-[95px]">
+                      <div className="bg-stone-50 p-2.5 rounded-xl border border-stone-200/80 min-w-0 sm:min-w-[95px]">
                         <span className="text-3xs text-stone-400 uppercase font-semibold block">Costi Merci</span>
                         <span className="text-sm font-bold font-mono text-stone-600 block mt-0.5">
                           {formatEuro(spiral.totalCost)}
@@ -442,13 +442,13 @@ export const SpiralsFinancialMonitor: React.FC = () => {
                       </div>
 
                       {/* Guadagno Netto & Margine */}
-                      <div className={`p-2.5 rounded-xl border min-w-[110px] ${
+                      <div className={`p-2.5 rounded-xl border min-w-0 sm:min-w-[110px] ${
                         spiral.totalProfit >= 0 
                           ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900' 
                           : 'bg-rose-50/80 border-rose-200 text-rose-900'
                       }`}>
                         <span className="text-3xs uppercase font-semibold block opacity-80">Guadagno Netto</span>
-                        <div className="flex items-baseline space-x-1.5 mt-0.5">
+                        <div className="flex flex-wrap items-baseline gap-x-1.5 mt-0.5">
                           <span className="text-sm font-black font-mono">
                             {formatEuro(spiral.totalProfit)}
                           </span>

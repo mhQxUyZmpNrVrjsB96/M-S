@@ -1,24 +1,13 @@
-import React, { useState } from 'react';
-import { 
-  Monitor, 
-  Tablet,
-  Smartphone, 
-  Download, 
-  RotateCcw, 
-  Sparkles,
+import React, { useState, useEffect } from 'react';
+import {
   Undo2,
-  Wrench,
   Check,
   Save,
-  ChevronDown,
-  Clock,
-  Upload,
-  Database,
-  Cloud
+  Cloud,
+  X,
 } from 'lucide-react';
 import { NavTab } from '../Navbar';
 import { useVending } from '../../context/VendingContext';
-import { BackupRestoreModal } from '../BackupRestoreModal';
 import { SupabaseSyncModal } from '../common/SupabaseSyncModal';
 import { MobileBottomNav } from './MobileBottomNav';
 import { MobileMoreDrawer } from './MobileMoreDrawer';
@@ -42,156 +31,168 @@ interface MobileAppLayoutProps {
   onSwitchToTablet?: () => void;
 }
 
+const TAB_TITLES: Record<NavTab, string> = {
+  quick_restock: 'Carica Rapida',
+  stock: 'Distributori',
+  warehouse: 'Magazzino',
+  monthly_closure: 'Chiusura Mese',
+  expirations: 'Scadenze Lotti',
+  spirals_monitor: 'Spirali & Cassetti',
+  maintenance: 'Manutenzioni',
+  purchases: 'Acquisti & Fatture',
+  dashboard: 'Incassi & Guadagni',
+  analytics: 'Statistiche',
+  fixed_costs: 'Costi Fissi',
+  products: 'Listino Prodotti',
+};
+
 export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
   currentTab,
   onSelectTab,
   onSwitchToDesktop,
   onSwitchToTablet,
 }) => {
-  const { 
-    canUndo, 
-    lastActionName, 
-    undoLastAction, 
-    exportBackupJSON,
+  const {
+    canUndo,
+    lastActionName,
+    undoLastAction,
     saveAllDataNow,
-    checkpoints,
-    restoreCheckpoint,
-    supabaseStatus
+    supabaseStatus,
   } = useVending();
 
   const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [showSavedToast, setShowSavedToast] = useState(false);
-  const [isRestoreModalOpen, setIsRestoreModalOpen] = useState(false);
-  const [restoreModalTab, setRestoreModalTab] = useState<'save' | 'restore'>('restore');
-  const [isSaveMenuOpen, setIsSaveMenuOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const handleQuickBackup = () => {
-    exportBackupJSON();
-    setShowSavedToast(true);
-    setTimeout(() => setShowSavedToast(false), 3000);
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [currentTab]);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage(prev => (prev === msg ? null : prev));
+    }, 2600);
+  };
+
+  const handleSaveNow = () => {
+    saveAllDataNow();
+    showToast('Dati salvati correttamente');
+  };
+
+  const handleUndo = () => {
+    undoLastAction();
+    showToast('Ultima operazione annullata');
   };
 
   return (
-    <div className="min-h-screen bg-cosmic-nebula text-stone-100 flex flex-col font-sans antialiased selection:bg-amber-500 selection:text-stone-950 pb-20">
-      {/* 1. HEADER COMPATTO PER SMARTPHONE */}
-      <header className="sticky top-0 z-40 bg-stone-950/95 backdrop-blur-md border-b border-stone-800 px-3 py-2.5 shadow-lg">
-        <div className="flex items-center justify-between">
-          {/* Logo brand compatto */}
-          <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 rounded-xl bg-stone-900 border border-amber-500/60 flex items-center justify-center shadow-xs">
-              <span className="font-graffiti text-amber-300 text-sm font-extrabold">M&amp;S</span>
+    <div className="min-h-screen bg-cosmic-nebula text-stone-100 flex flex-col font-sans antialiased selection:bg-amber-500 selection:text-stone-950">
+      {/* 1. TOP BAR COMPATTA E PULITA PER SMARTPHONE (56px, zero affollamento) */}
+      <header className="sticky top-0 z-40 h-14 bg-stone-950/95 backdrop-blur-xl border-b border-stone-800/90 px-3 flex items-center">
+        <div className="max-w-lg w-full mx-auto flex items-center justify-between gap-2">
+          {/* Logo compatto + titolo pagina corrente */}
+          <button
+            type="button"
+            onClick={() => onSelectTab('quick_restock')}
+            className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer active:opacity-80"
+            title="Torna a Carica Rapida"
+          >
+            <div className="w-9 h-9 rounded-xl bg-stone-900 border border-amber-500/50 flex items-center justify-center shrink-0">
+              <span className="font-graffiti text-amber-400 text-xs font-extrabold tracking-tight">M&amp;S</span>
             </div>
-            <div>
-              <div className="flex items-center space-x-1">
-                <span className="font-graffiti text-xs font-black text-white tracking-wide">M&amp;S TAKE A MANAGMENT</span>
-              </div>
-              <span className="text-[10px] text-stone-400 block leading-tight">Punto Vendita H24</span>
+            <div className="min-w-0">
+              <h1 className="text-[15px] font-bold text-white leading-tight truncate">
+                {TAB_TITLES[currentTab] || 'Gestionale'}
+              </h1>
+              <span className="text-[11px] text-stone-400 block leading-tight truncate">
+                Take a Management H24
+              </span>
             </div>
-          </div>
+          </button>
 
-          {/* Azioni rapide di testata */}
-          <div className="flex items-center space-x-1.5">
+          {/* Max 3 azioni essenziali con hitbox 44x44px */}
+          <div className="flex items-center gap-1.5 shrink-0">
             {canUndo && (
               <button
                 type="button"
-                onClick={undoLastAction}
-                className="p-2 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-pointer active:scale-95"
-                title={`Annulla: ${lastActionName}`}
+                onClick={handleUndo}
+                className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/40 flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+                title={lastActionName ? `Annulla: ${lastActionName}` : 'Annulla ultima azione'}
+                aria-label="Annulla ultima azione"
               >
-                <Undo2 className="w-4 h-4" />
+                <Undo2 className="w-4.5 h-4.5" />
               </button>
             )}
 
-            {/* Tasto Cloud Supabase Mobile */}
             <button
               type="button"
               id="btn-mobile-supabase-sync"
               onClick={() => setIsSupabaseModalOpen(true)}
-              className={`p-2 rounded-xl border cursor-pointer active:scale-95 transition-all flex items-center justify-center relative ${
+              className={`w-10 h-10 rounded-xl border flex items-center justify-center relative cursor-pointer active:scale-95 transition-transform ${
                 supabaseStatus === 'connected'
-                  ? 'bg-emerald-950/80 text-emerald-300 border-emerald-600/70'
+                  ? 'bg-emerald-950/70 text-emerald-300 border-emerald-600/60'
                   : supabaseStatus === 'connecting'
-                  ? 'bg-amber-950/80 text-amber-300 border-amber-600/70 animate-pulse'
+                  ? 'bg-amber-950/70 text-amber-300 border-amber-600/60'
                   : supabaseStatus === 'error'
-                  ? 'bg-rose-950/80 text-rose-300 border-rose-600/70'
-                  : 'bg-stone-900 text-stone-400 border-stone-700/80'
+                  ? 'bg-rose-950/70 text-rose-300 border-rose-600/60'
+                  : 'bg-stone-900 text-stone-400 border-stone-700'
               }`}
-              title="Cloud Supabase: Sincronizzazione in tempo reale"
+              title="Stato sincronizzazione Cloud Supabase"
+              aria-label="Sincronizzazione Cloud Supabase"
             >
-              <Cloud className="w-4 h-4" />
-              <span className={`absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full border border-stone-950 ${
-                supabaseStatus === 'connected' ? 'bg-emerald-400 animate-pulse' :
-                supabaseStatus === 'connecting' ? 'bg-amber-400 animate-ping' :
-                supabaseStatus === 'error' ? 'bg-rose-400' : 'bg-stone-500'
-              }`} />
-            </button>
-
-            {/* Tasto Salva Dati Istantaneo */}
-            <button
-              type="button"
-              onClick={() => {
-                saveAllDataNow();
-                setShowSavedToast(true);
-                setTimeout(() => setShowSavedToast(false), 3000);
-              }}
-              className="p-2 rounded-xl bg-emerald-950/80 text-emerald-300 border border-emerald-600/70 hover:border-emerald-500 cursor-pointer active:scale-95 shadow-xs"
-              title="Salva subito tutti i dati e valori del gestionale"
-            >
-              <Save className="w-4 h-4 text-emerald-400" />
+              <Cloud className="w-4.5 h-4.5" />
+              <span
+                className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-stone-950 ${
+                  supabaseStatus === 'connected'
+                    ? 'bg-emerald-400'
+                    : supabaseStatus === 'connecting'
+                    ? 'bg-amber-400 animate-pulse'
+                    : supabaseStatus === 'error'
+                    ? 'bg-rose-400'
+                    : 'bg-stone-500'
+                }`}
+              />
             </button>
 
             <button
               type="button"
-              onClick={handleQuickBackup}
-              className="p-2 rounded-xl bg-stone-900 text-amber-300 border border-stone-700/80 cursor-pointer active:scale-95"
-              title="Salva e scarica copia file .JSON"
+              onClick={handleSaveNow}
+              className="h-10 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
+              title="Salva subito tutti i dati"
             >
-              <Download className="w-4 h-4" />
-            </button>
-
-            {/* Switch Tablet */}
-            {onSwitchToTablet && (
-              <button
-                type="button"
-                onClick={onSwitchToTablet}
-                className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-2xs font-bold border border-amber-500/40 cursor-pointer active:scale-95"
-                title="Passa alla visualizzazione Tablet"
-              >
-                <Tablet className="w-3.5 h-3.5" />
-                <span className="hidden xs:inline">Tablet</span>
-              </button>
-            )}
-
-            {/* Switch Desktop */}
-            <button
-              type="button"
-              onClick={onSwitchToDesktop}
-              className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-cyan-300 text-2xs font-bold border border-cyan-500/40 cursor-pointer active:scale-95"
-              title="Torna alla visualizzazione desktop completa"
-            >
-              <Monitor className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline">Desktop</span>
+              <Save className="w-4 h-4 shrink-0" />
+              <span>Salva</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* 2. TOAST CONFERMA DOWNLOAD / BACKUP */}
-      {showSavedToast && (
-        <div className="fixed top-14 left-4 right-4 z-50 bg-amber-500 text-stone-950 px-4 py-2.5 rounded-2xl shadow-xl flex items-center justify-between text-xs font-bold animate-in fade-in slide-in-from-top-2">
-          <div className="flex items-center space-x-2">
-            <Check className="w-4 h-4" />
-            <span>Copia di sicurezza scaricata con successo!</span>
+      {/* 2. TOAST CONFERMA DISCRETO */}
+      {toastMessage && (
+        <div className="fixed top-16 left-3 right-3 z-50 max-w-md mx-auto bg-stone-900 border border-emerald-500/60 text-white px-3.5 py-2.5 rounded-2xl shadow-2xl flex items-center justify-between gap-2 text-xs font-semibold">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-5 h-5 rounded-full bg-emerald-500 text-stone-950 flex items-center justify-center shrink-0">
+              <Check className="w-3.5 h-3.5 stroke-[3]" />
+            </span>
+            <span className="truncate">{toastMessage}</span>
           </div>
-          <button onClick={() => setShowSavedToast(false)} className="text-stone-950 font-black">
-            ✕
+          <button
+            type="button"
+            onClick={() => setToastMessage(null)}
+            className="p-1 text-stone-400 hover:text-white cursor-pointer"
+            aria-label="Chiudi notifica"
+          >
+            <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* 3. CONTENUTO ATTIVO DELLA TAB */}
-      <main className="flex-1 px-3 py-3 max-w-lg w-full mx-auto">
+      {/* 3. CONTENUTO PRINCIPALE ADATTATO A SCHERMI TELEFONO */}
+      <main
+        className={`flex-1 w-full max-w-lg mx-auto px-3.5 pt-3.5 overflow-x-hidden ${
+          currentTab === 'quick_restock' ? 'pb-40' : 'pb-24'
+        }`}
+      >
         {currentTab === 'quick_restock' && (
           <MobileQuickRestock onRestockSuccess={() => {}} />
         )}
@@ -252,27 +253,22 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
         )}
       </main>
 
-      {/* 4. BARRA DI NAVIGAZIONE INFERIORE (BOTTOM NAV) */}
+      {/* 4. BARRA DI NAVIGAZIONE INFERIORE (5 TAB ERGONOMICI) */}
       <MobileBottomNav
         currentTab={currentTab}
         onSelectTab={onSelectTab}
         onOpenMoreMenu={() => setIsDrawerOpen(true)}
       />
 
-      {/* 5. DRAWER MENU MOBILE */}
+      {/* 5. BOTTOM SHEET MENU MOBILE */}
       <MobileMoreDrawer
         isOpen={isDrawerOpen}
+        currentTab={currentTab}
         onClose={() => setIsDrawerOpen(false)}
         onSelectTab={onSelectTab}
         onSwitchToDesktop={onSwitchToDesktop}
         onSwitchToTablet={onSwitchToTablet}
-      />
-
-      {/* Modal Ripristino Backup */}
-      <BackupRestoreModal
-        isOpen={isRestoreModalOpen}
-        onClose={() => setIsRestoreModalOpen(false)}
-        initialTab={restoreModalTab}
+        onShowFeedback={showToast}
       />
 
       {/* Modal Sincronizzazione Supabase Cloud */}

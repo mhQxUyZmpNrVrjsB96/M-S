@@ -1,12 +1,10 @@
 import React, { useMemo } from 'react';
-import { 
-  Zap, 
-  Layers, 
-  Wrench, 
-  Warehouse, 
+import {
+  Zap,
+  Layers,
+  Warehouse,
+  CalendarCheck,
   Menu,
-  Calendar,
-  AlertTriangle
 } from 'lucide-react';
 import { NavTab } from '../Navbar';
 import { useVending } from '../../context/VendingContext';
@@ -18,13 +16,19 @@ interface MobileBottomNavProps {
   onOpenMoreMenu: () => void;
 }
 
+const PRIMARY_TABS: NavTab[] = ['quick_restock', 'stock', 'warehouse', 'monthly_closure'];
+
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   currentTab,
   onSelectTab,
   onOpenMoreMenu,
 }) => {
   const { purchases, products, machines } = useVending();
-  const expirySummary = useMemo(() => getExpirySummary(purchases, machines, products), [purchases, machines, products]);
+  const expirySummary = useMemo(
+    () => getExpirySummary(purchases, machines, products),
+    [purchases, machines, products]
+  );
+
   const warehouseAlertCount = useMemo(() => {
     return products.filter(p => {
       if (p.archived) return false;
@@ -33,121 +37,123 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     }).length;
   }, [products]);
 
+  const isMenuTabActive = !PRIMARY_TABS.includes(currentTab);
+
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-stone-950/98 backdrop-blur-lg border-t border-stone-800/90 py-1.5 px-1.5 safe-area-bottom">
-      <div className="max-w-md mx-auto grid grid-cols-6 gap-0.5">
-        {/* Tab 1: Riconciliazione & Carico */}
+    <nav
+      aria-label="Navigazione principale smartphone"
+      className="fixed bottom-0 left-0 right-0 z-40 bg-stone-950/96 backdrop-blur-xl border-t border-stone-800/90 safe-area-bottom"
+    >
+      <div className="max-w-lg mx-auto grid grid-cols-5 h-16 px-1">
+        {/* 1. Carica Rapida */}
         <button
           type="button"
           onClick={() => onSelectTab('quick_restock')}
-          className={`flex flex-col items-center justify-center py-1 rounded-xl transition-all cursor-pointer ${
+          className={`relative flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors cursor-pointer active:scale-95 ${
             currentTab === 'quick_restock'
-              ? 'text-amber-400 font-black'
+              ? 'text-amber-400'
               : 'text-stone-400 hover:text-stone-200'
           }`}
         >
-          <div className={`p-1 rounded-lg ${currentTab === 'quick_restock' ? 'bg-amber-500/20' : ''}`}>
-            <Zap className="w-4.5 h-4.5" />
-          </div>
-          <span className="text-[10px] mt-0.5 tracking-tight font-bold whitespace-nowrap">Carica</span>
+          {currentTab === 'quick_restock' && (
+            <span className="absolute top-0.5 w-6 h-0.5 rounded-full bg-amber-400" />
+          )}
+          <Zap className={`w-5 h-5 ${currentTab === 'quick_restock' ? 'stroke-[2.4]' : ''}`} />
+          <span className={`text-[11px] mt-1 leading-none whitespace-nowrap ${currentTab === 'quick_restock' ? 'font-bold' : 'font-medium'}`}>
+            Carica
+          </span>
         </button>
 
-        {/* Tab 2: Monitor Macchine & Spirali */}
+        {/* 2. Distributori / Spirali */}
         <button
           type="button"
           onClick={() => onSelectTab('stock')}
-          className={`flex flex-col items-center justify-center py-1 rounded-xl transition-all cursor-pointer ${
+          className={`relative flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors cursor-pointer active:scale-95 ${
             currentTab === 'stock'
-              ? 'text-amber-400 font-black'
+              ? 'text-amber-400'
               : 'text-stone-400 hover:text-stone-200'
           }`}
         >
-          <div className={`p-1 rounded-lg ${currentTab === 'stock' ? 'bg-amber-500/20' : ''}`}>
-            <Layers className="w-4.5 h-4.5" />
-          </div>
-          <span className="text-[10px] mt-0.5 tracking-tight font-bold whitespace-nowrap">Spirali</span>
+          {currentTab === 'stock' && (
+            <span className="absolute top-0.5 w-6 h-0.5 rounded-full bg-amber-400" />
+          )}
+          <Layers className={`w-5 h-5 ${currentTab === 'stock' ? 'stroke-[2.4]' : ''}`} />
+          <span className={`text-[11px] mt-1 leading-none whitespace-nowrap ${currentTab === 'stock' ? 'font-bold' : 'font-medium'}`}>
+            Spirali
+          </span>
         </button>
 
-        {/* Tab 3: Manutenzioni */}
-        <button
-          type="button"
-          onClick={() => onSelectTab('maintenance')}
-          className={`flex flex-col items-center justify-center py-1 rounded-xl transition-all cursor-pointer ${
-            currentTab === 'maintenance'
-              ? 'text-amber-400 font-black'
-              : 'text-stone-400 hover:text-stone-200'
-          }`}
-        >
-          <div className={`p-1 rounded-lg ${currentTab === 'maintenance' ? 'bg-amber-500/20' : ''}`}>
-            <Wrench className="w-4.5 h-4.5" />
-          </div>
-          <span className="text-[10px] mt-0.5 tracking-tight font-bold whitespace-nowrap">Manut.</span>
-        </button>
-
-        {/* Tab 4: Magazzino */}
+        {/* 3. Magazzino */}
         <button
           type="button"
           onClick={() => onSelectTab('warehouse')}
-          className={`flex flex-col items-center justify-center py-1 rounded-xl transition-all cursor-pointer relative ${
+          className={`relative flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors cursor-pointer active:scale-95 ${
             currentTab === 'warehouse'
-              ? 'text-amber-400 font-black'
+              ? 'text-amber-400'
               : 'text-stone-400 hover:text-stone-200'
           }`}
         >
-          <div className={`p-1 rounded-lg relative ${currentTab === 'warehouse' ? 'bg-amber-500/20' : ''}`}>
-            <Warehouse className="w-4.5 h-4.5" />
+          {currentTab === 'warehouse' && (
+            <span className="absolute top-0.5 w-6 h-0.5 rounded-full bg-amber-400" />
+          )}
+          <div className="relative">
+            <Warehouse className={`w-5 h-5 ${currentTab === 'warehouse' ? 'stroke-[2.4]' : ''}`} />
             {warehouseAlertCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-amber-500 text-stone-950 font-black text-[8px] flex items-center justify-center ring-1 ring-stone-950">
-                {warehouseAlertCount}
+              <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-amber-400 text-stone-950 font-mono tabular-nums font-extrabold text-[9px] flex items-center justify-center ring-2 ring-stone-950">
+                {warehouseAlertCount > 99 ? '99' : warehouseAlertCount}
               </span>
             )}
           </div>
-          <span className="text-[10px] mt-0.5 tracking-tight font-bold whitespace-nowrap">Magazz.</span>
+          <span className={`text-[11px] mt-1 leading-none whitespace-nowrap ${currentTab === 'warehouse' ? 'font-bold' : 'font-medium'}`}>
+            Magazzino
+          </span>
         </button>
 
-        {/* Tab 5: Menu Altro */}
+        {/* 4. Chiusura Mese */}
         <button
+          type="button"
+          onClick={() => onSelectTab('monthly_closure')}
+          className={`relative flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors cursor-pointer active:scale-95 ${
+            currentTab === 'monthly_closure'
+              ? 'text-emerald-400'
+              : 'text-stone-400 hover:text-stone-200'
+          }`}
+        >
+          {currentTab === 'monthly_closure' && (
+            <span className="absolute top-0.5 w-6 h-0.5 rounded-full bg-emerald-400" />
+          )}
+          <CalendarCheck className={`w-5 h-5 ${currentTab === 'monthly_closure' ? 'stroke-[2.4]' : ''}`} />
+          <span className={`text-[11px] mt-1 leading-none whitespace-nowrap ${currentTab === 'monthly_closure' ? 'font-bold' : 'font-medium'}`}>
+            Fine Mese
+          </span>
+        </button>
+
+        {/* 5. Menu completo (Scadenze, Finanza, Acquisti, Impostazioni) */}
+        <button
+          id="btn-mobile-nav-menu"
           type="button"
           onClick={onOpenMoreMenu}
-          className={`flex flex-col items-center justify-center py-1 rounded-xl transition-all cursor-pointer relative ${
-            currentTab === 'purchases' || currentTab === 'dashboard' || currentTab === 'products'
-              ? 'text-amber-400 font-black'
+          className={`relative flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors cursor-pointer active:scale-95 ${
+            isMenuTabActive
+              ? 'text-amber-400'
+              : expirySummary.hasAlerts
+              ? 'text-rose-300'
               : 'text-stone-400 hover:text-stone-200'
           }`}
         >
-          <div className="p-1 rounded-lg relative">
-            <Menu className="w-4.5 h-4.5" />
+          {isMenuTabActive && (
+            <span className="absolute top-0.5 w-6 h-0.5 rounded-full bg-amber-400" />
+          )}
+          <div className="relative">
+            <Menu className={`w-5 h-5 ${isMenuTabActive ? 'stroke-[2.4]' : ''}`} />
             {expirySummary.hasAlerts && (
-              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-stone-950 animate-ping" />
-            )}
-          </div>
-          <span className="text-[10px] mt-0.5 tracking-tight font-bold whitespace-nowrap">Altro</span>
-        </button>
-
-        {/* Tab 6: Tasto Scadenze Prodotti (IN FONDO A DESTRA) con ALLERT a 2 settimane */}
-        <button
-          id="btn-mobile-nav-expirations"
-          type="button"
-          onClick={() => onSelectTab('expirations')}
-          className={`flex flex-col items-center justify-center py-1 rounded-xl transition-all cursor-pointer relative ${
-            currentTab === 'expirations'
-              ? 'text-amber-400 font-black'
-              : expirySummary.hasAlerts
-                ? 'text-rose-400 font-bold'
-                : 'text-stone-400 hover:text-stone-200'
-          }`}
-        >
-          <div className={`p-1 rounded-lg relative ${currentTab === 'expirations' ? 'bg-amber-500/20' : ''}`}>
-            <Calendar className="w-4.5 h-4.5" />
-            {expirySummary.hasAlerts && (
-              <span className="absolute -top-1 -right-2 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-rose-500 text-[9px] font-black text-white ring-2 ring-stone-950 shadow-md animate-pulse">
-                {expirySummary.activeAlertsCount}
+              <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white font-mono tabular-nums font-extrabold text-[9px] flex items-center justify-center ring-2 ring-stone-950">
+                {expirySummary.activeAlertsCount > 99 ? '99' : expirySummary.activeAlertsCount}
               </span>
             )}
           </div>
-          <span className="text-[10px] mt-0.5 tracking-tight font-bold whitespace-nowrap flex items-center">
-            Scadenze
-            {expirySummary.hasAlerts && <span className="ml-0.5 text-rose-400 text-3xs font-black">!</span>}
+          <span className={`text-[11px] mt-1 leading-none whitespace-nowrap ${isMenuTabActive ? 'font-bold' : 'font-medium'}`}>
+            Menu
           </span>
         </button>
       </div>

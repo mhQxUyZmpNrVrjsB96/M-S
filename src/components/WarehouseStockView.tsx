@@ -627,52 +627,52 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
         </div>
 
         {/* Barometro KPI Magazzino */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-4 border-t border-stone-100">
-          <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mt-5 pt-4 border-t border-stone-100">
+          <div className="p-2.5 sm:p-3 bg-stone-50 rounded-xl border border-stone-200/70 min-w-0">
             <span className="text-2xs font-bold text-stone-500 uppercase tracking-wide block">
               Merce a Magazzino
             </span>
-            <div className="flex items-baseline space-x-1.5 mt-1">
-              <span className="text-2xl font-extrabold text-stone-900 font-mono">
+            <div className="flex flex-wrap items-baseline gap-x-1.5 mt-1">
+              <span className="text-xl sm:text-2xl font-extrabold text-stone-900 font-mono">
                 {totalWarehouseUnits}
               </span>
               <span className="text-xs text-stone-500 font-medium">pezzi</span>
             </div>
           </div>
 
-          <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70">
+          <div className="p-2.5 sm:p-3 bg-stone-50 rounded-xl border border-stone-200/70 min-w-0">
             <span className="text-2xs font-bold text-stone-500 uppercase tracking-wide block">
               Valore Scorte Ivato (IVA Inclusa)
             </span>
-            <div className="flex items-baseline space-x-1.5 mt-1">
-              <span className="text-2xl font-extrabold text-emerald-700 font-mono">
+            <div className="flex flex-wrap items-baseline gap-x-1.5 mt-1">
+              <span className="text-lg sm:text-2xl font-extrabold text-emerald-700 font-mono break-all sm:break-normal">
                 {formatEuro(totalWarehouseValue)}
               </span>
             </div>
           </div>
 
-          <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70">
+          <div className="p-2.5 sm:p-3 bg-stone-50 rounded-xl border border-stone-200/70 min-w-0">
             <span className="text-2xs font-bold text-stone-500 uppercase tracking-wide block">
               Nei Distributori H24
             </span>
-            <div className="flex items-baseline space-x-1.5 mt-1">
-              <span className="text-2xl font-extrabold text-blue-700 font-mono">
+            <div className="flex flex-wrap items-baseline gap-x-1.5 mt-1">
+              <span className="text-xl sm:text-2xl font-extrabold text-blue-700 font-mono">
                 {totalInMachinesUnits}
               </span>
               <span className="text-xs text-stone-500 font-medium">pezzi</span>
             </div>
           </div>
 
-          <div className="p-3 bg-stone-50 rounded-xl border border-stone-200/70">
+          <div className="p-2.5 sm:p-3 bg-stone-50 rounded-xl border border-stone-200/70 min-w-0">
             <span className="text-2xs font-bold text-stone-500 uppercase tracking-wide block">
               Articoli a Magazzino
             </span>
-            <div className="flex items-baseline space-x-1.5 mt-1">
-              <span className="text-2xl font-extrabold text-stone-900 font-mono">
+            <div className="flex flex-wrap items-baseline gap-1.5 mt-1">
+              <span className="text-xl sm:text-2xl font-extrabold text-stone-900 font-mono">
                 {products.length}
               </span>
               {lowStockProductsCount > 0 ? (
-                <span className="text-xs text-amber-700 font-bold bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                <span className="text-2xs sm:text-xs text-amber-700 font-bold bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
                   {lowStockProductsCount} sotto scorta
                 </span>
               ) : (
@@ -817,7 +817,7 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
               return (
                 <div
                   key={product.id}
-                  className={`bg-white rounded-2xl border transition-all p-5 shadow-2xs flex flex-col justify-between ${
+                  className={`bg-white rounded-2xl border transition-all p-3.5 sm:p-5 shadow-2xs flex flex-col justify-between overflow-hidden ${
                     isCritical 
                       ? 'border-rose-300 bg-rose-50/15' 
                       : isLow
@@ -828,8 +828,8 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
                   <div>
                     {/* Intestazione Scheda Prodotto */}
                     <div className="flex items-start justify-between gap-2">
-                      <div className="space-y-1">
-                        <div className="flex items-center space-x-2">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-2xs font-bold px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 border border-stone-200 uppercase tracking-wide">
                             {CATEGORY_META[product.category]?.label || product.category}
                           </span>
@@ -866,41 +866,41 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
                     </div>
 
                     {/* Prezzi & Economia dell'articolo (Tutti IVA compresa) */}
-                    <div className="grid grid-cols-3 gap-2 my-3 p-3 bg-stone-50/80 rounded-xl border border-stone-200 text-xs">
-                      <div>
-                        <span className="text-3xs font-semibold text-stone-500 block">Prezzo Vendita (Ivato)</span>
-                        <span className="font-bold text-stone-900 font-mono text-sm">
+                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2 my-3 p-2.5 sm:p-3 bg-stone-50/80 rounded-xl border border-stone-200 text-xs">
+                      <div className="min-w-0">
+                        <span className="text-3xs font-semibold text-stone-500 block leading-tight">Prezzo Vendita (Ivato)</span>
+                        <span className="font-bold text-stone-900 font-mono text-xs sm:text-sm block mt-0.5">
                           {formatEuro(product.defaultPrice)}
                         </span>
                       </div>
-                      <div>
-                        <span className="text-3xs font-semibold text-stone-500 block">
+                      <div className="min-w-0">
+                        <span className="text-3xs font-semibold text-stone-500 block leading-tight">
                           {(product.unit === 'g' || product.unit === 'grammi') ? 'Costo Ivato / g' : 'Costo Ivato'}
                         </span>
-                        <span className="font-bold text-stone-800 font-mono text-sm">
+                        <span className="font-bold text-stone-800 font-mono text-xs sm:text-sm block mt-0.5">
                           {(product.unit === 'g' || product.unit === 'grammi')
                             ? `${activeUnitCostWithVat.toFixed(3)} €/g`
                             : formatEuro(activeUnitCostWithVat)}
                         </span>
-                        <span className="text-3xs text-stone-400 block font-mono">
+                        <span className="text-3xs text-stone-400 block font-mono truncate">
                           netto: {formatEuro(activeUnitCostNet)}
                         </span>
                       </div>
-                      <div>
-                        <span className="text-3xs font-semibold text-stone-500 block">
+                      <div className="min-w-0">
+                        <span className="text-3xs font-semibold text-stone-500 block leading-tight">
                           {(product.unit === 'g' || product.unit === 'grammi') ? 'Utile Ivato / g' : 'Margine Ivato'}
                         </span>
-                        <span className="font-bold text-emerald-700 font-mono text-sm">
-                          +{formatEuro(profit)} <span className="text-3xs font-normal">({formatPercent(marginPct)})</span>
+                        <span className="font-bold text-emerald-700 font-mono text-xs sm:text-sm block mt-0.5">
+                          +{formatEuro(profit)} <span className="text-3xs font-normal block sm:inline">({formatPercent(marginPct)})</span>
                         </span>
                       </div>
                     </div>
 
                     {/* Badge aggiuntivo per caffè / solubili in grammi */}
                     {(product.category === 'caffe_calde' || product.unit === 'g' || product.coffeeConfig) && (
-                      <div className="mb-2 px-2.5 py-1 bg-amber-50 border border-amber-200 rounded-lg flex items-center justify-between text-3xs text-amber-900">
+                      <div className="mb-2 px-2.5 py-1.5 bg-amber-50 border border-amber-200 rounded-lg flex flex-wrap items-center justify-between gap-1 text-3xs text-amber-900">
                         <span className="flex items-center gap-1 font-semibold">
-                          <Scale className="w-3 h-3 text-amber-700" />
+                          <Scale className="w-3 h-3 text-amber-700 shrink-0" />
                           Dosaggio: {product.coffeeConfig?.gramsPerDose || 7}g a tazza
                         </span>
                         <span className="font-bold text-amber-950">
@@ -910,9 +910,9 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
                     )}
 
                     {/* Blocco Giacenza Complessiva Magazzino */}
-                    <div className="my-3 p-3.5 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-between">
-                      <div>
-                        <div className="flex items-center space-x-1.5">
+                    <div className="my-3 p-3 sm:p-3.5 rounded-xl bg-stone-50 border border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-2xs font-bold text-stone-500 uppercase tracking-wider block">
                             Giacenza a Magazzino
                           </span>
@@ -920,7 +920,7 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
                             {activeBatches.length} lotti attivi
                           </span>
                         </div>
-                        <div className="flex items-baseline space-x-2 mt-0.5">
+                        <div className="flex flex-wrap items-baseline gap-x-2 mt-0.5">
                           <span className={`text-3xl font-black font-mono ${
                             isCritical ? 'text-rose-600' : isLow ? 'text-amber-600 font-extrabold' : 'text-stone-900'
                           }`}>
@@ -935,20 +935,20 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
                             )}
                           </span>
                         </div>
-                        <p className="text-2xs text-stone-500 mt-0.5">
+                        <p className="text-2xs text-stone-500 mt-0.5 leading-snug">
                           Valore scorta: <strong className="text-emerald-700">{formatEuro(productStockValue)}</strong> • Nei distributori: <strong className="text-blue-700">{inMachines.toLocaleString()} {product.unit}</strong>
                         </p>
                       </div>
 
-                      {/* Regolatore rapido scorta complessiva (+/-) */}
-                      <div className="flex items-center space-x-1 bg-white p-1 rounded-xl border border-stone-200 shadow-2xs">
+                      {/* Regolatore rapido scorta complessiva (+/-) — full-width bounded grid su telefono, compatto su tablet/PC */}
+                      <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] sm:flex items-center gap-1.5 sm:gap-1 w-full sm:w-auto shrink-0 bg-white p-1.5 sm:p-1 rounded-xl border border-stone-200 shadow-2xs">
                         <button
                           type="button"
                           onClick={() => {
                             const step = (product.unit === 'g' || product.unit === 'grammi') ? 500 : 1;
                             requestStockChange(product, Math.max(0, stock - step));
                           }}
-                          className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-stone-100 hover:bg-stone-200 active:scale-95 flex items-center justify-center text-stone-700 font-bold transition-transform cursor-pointer"
+                          className="h-10 w-full sm:w-8 sm:h-8 rounded-lg bg-stone-100 hover:bg-stone-200 active:scale-95 flex items-center justify-center text-stone-700 font-bold transition-transform cursor-pointer"
                           title={(product.unit === 'g' || product.unit === 'grammi') ? "Riduci di 500g" : "Riduci totale di 1 pezzo"}
                         >
                           <Minus className="w-4 h-4" />
@@ -958,7 +958,7 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
                           value={stock}
                           defaultValueIfEmpty={0}
                           onChange={(val) => requestStockChange(product, val)}
-                          className={`${(product.unit === 'g' || product.unit === 'grammi') ? 'w-16' : 'w-12'} text-center font-extrabold text-sm text-stone-900 focus:outline-none`}
+                          className={`w-full min-w-0 ${(product.unit === 'g' || product.unit === 'grammi') ? 'sm:w-16' : 'sm:w-12'} text-center font-extrabold text-base sm:text-sm text-stone-900 focus:outline-none`}
                         />
                         <button
                           type="button"
@@ -966,7 +966,7 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
                             const step = (product.unit === 'g' || product.unit === 'grammi') ? 500 : 1;
                             requestStockChange(product, stock + step);
                           }}
-                          className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-stone-100 hover:bg-stone-200 active:scale-95 flex items-center justify-center text-stone-700 font-bold transition-transform cursor-pointer"
+                          className="h-10 w-full sm:w-8 sm:h-8 rounded-lg bg-stone-100 hover:bg-stone-200 active:scale-95 flex items-center justify-center text-stone-700 font-bold transition-transform cursor-pointer"
                           title={(product.unit === 'g' || product.unit === 'grammi') ? "Aggiungi 500g" : "Aggiungi totale 1 pezzo"}
                         >
                           <Plus className="w-4 h-4" />
@@ -1041,7 +1041,7 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
                                         )}
                                       </div>
 
-                                      <div className="flex items-center space-x-2 text-2xs text-stone-600">
+                                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs text-stone-600">
                                         <span>
                                           Costo Ivato: <strong className="text-emerald-800 font-bold">{formatEuro(batch.unitCostWithVat)}</strong>
                                           <span className="text-3xs text-stone-400 font-mono ml-1">({formatEuro(batch.unitCostNet)} + {batch.vatRate}% IVA)</span>
@@ -1052,7 +1052,7 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
                                     </div>
 
                                     {/* Controllore Rimanenza Lotto Singolo */}
-                                    <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                                    <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0 pt-1.5 sm:pt-0">
                                       {isFirstActive && (
                                         <span className="inline-flex items-center px-1.5 py-0.5 rounded text-3xs font-bold bg-emerald-600 text-white">
                                           1° in uscita
@@ -1064,22 +1064,22 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
                                         </span>
                                       )}
 
-                                      <div className="flex items-center space-x-1 bg-white p-0.5 rounded-lg border border-stone-200">
+                                      <div className="flex items-center gap-1 bg-white p-0.5 rounded-lg border border-stone-200">
                                         <button
                                           type="button"
                                           onClick={() => requestBatchUnitsChange(product, batch, Math.max(0, batch.remainingUnits - 1))}
-                                          className="w-5 h-5 rounded bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-700 font-bold cursor-pointer text-xs"
+                                          className="w-7 h-7 sm:w-5 sm:h-5 rounded bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-700 font-bold cursor-pointer text-xs"
                                           title="Riduci rimanenza lotto"
                                         >
                                           -
                                         </button>
-                                        <span className="w-10 text-center font-mono font-bold text-xs text-stone-900">
+                                        <span className="min-w-[2.5rem] text-center font-mono font-bold text-xs text-stone-900">
                                           {batch.remainingUnits}
                                         </span>
                                         <button
                                           type="button"
                                           onClick={() => requestBatchUnitsChange(product, batch, batch.remainingUnits + 1)}
-                                          className="w-5 h-5 rounded bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-700 font-bold cursor-pointer text-xs"
+                                          className="w-7 h-7 sm:w-5 sm:h-5 rounded bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-700 font-bold cursor-pointer text-xs"
                                           title="Aumenta rimanenza lotto"
                                         >
                                           +

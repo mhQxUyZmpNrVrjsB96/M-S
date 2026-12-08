@@ -507,20 +507,20 @@ export const EditSpiralsModal: React.FC<EditSpiralsModalProps> = ({
       >
         {/* Header fisso in alto */}
         <div className="px-4 sm:px-6 py-3 border-b border-stone-200 bg-stone-50 flex items-center justify-between shrink-0">
-          <div className="flex items-center space-x-3">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500 text-stone-950 flex items-center justify-center font-bold shadow-xs">
+          <div className="flex items-center space-x-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500 text-stone-950 flex items-center justify-center font-bold shadow-xs shrink-0">
               <Sliders className="w-5 h-5 text-stone-950" />
             </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h2 className="text-base sm:text-lg font-bold text-stone-900">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h2 className="text-sm sm:text-lg font-bold text-stone-900 leading-snug">
                   Configurazione {termPlural}, Prodotti & Capienza
                 </h2>
-                <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-stone-900 text-white">
+                <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-stone-900 text-white shrink-0">
                   {machine.code}
                 </span>
               </div>
-              <p className="text-2xs sm:text-xs text-stone-500 truncate max-w-[240px] sm:max-w-md">
+              <p className="text-2xs sm:text-xs text-stone-500 truncate">
                 {machine.name} • {machine.address}
               </p>
             </div>
@@ -614,7 +614,7 @@ export const EditSpiralsModal: React.FC<EditSpiralsModalProps> = ({
             />
           </div>
 
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             {rows.length > 1 && (
               <button
                 id="btn-sort-spirals-az"
@@ -757,7 +757,7 @@ export const EditSpiralsModal: React.FC<EditSpiralsModalProps> = ({
                             }
                           }}
                           placeholder="es. 1, 2, 10"
-                          className="w-full px-2.5 py-2 font-mono font-black text-base sm:text-sm text-stone-900 bg-white border-2 border-stone-300 focus:border-amber-500 rounded-lg focus:ring-2 focus:ring-amber-400 focus:outline-hidden shadow-2xs text-center"
+                          className="w-full min-w-0 px-2.5 py-2 font-mono font-black text-base sm:text-sm text-stone-900 bg-white border-2 border-stone-300 focus:border-amber-500 rounded-lg focus:ring-2 focus:ring-amber-400 focus:outline-hidden shadow-2xs text-center"
                         />
                       </div>
                     </div>
@@ -805,9 +805,9 @@ export const EditSpiralsModal: React.FC<EditSpiralsModalProps> = ({
                           value={row.capacity}
                           defaultValueIfEmpty={1}
                           onChange={(val) => handleRowChange(row.slotId, 'capacity', val)}
-                          className="w-full px-2 py-2 font-black text-base sm:text-sm text-center text-stone-900 bg-white border-2 border-stone-300 focus:border-amber-500 rounded-lg focus:ring-2 focus:ring-amber-400 focus:outline-hidden shadow-2xs"
+                          className="w-full min-w-0 px-2 py-2 font-black text-base sm:text-sm text-center text-stone-900 bg-white border-2 border-stone-300 focus:border-amber-500 rounded-lg focus:ring-2 focus:ring-amber-400 focus:outline-hidden shadow-2xs"
                         />
-                        <span className="text-2xs text-stone-500 font-medium">pz</span>
+                        <span className="text-2xs text-stone-500 font-medium shrink-0">pz</span>
                       </div>
                     </div>
 
@@ -930,7 +930,7 @@ export const EditSpiralsModal: React.FC<EditSpiralsModalProps> = ({
             <span>Le modifiche avranno effetto immediato in tutte le schermate operative.</span>
           </div>
 
-          <div className="flex items-center space-x-3 w-full sm:w-auto justify-end">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end">
             <button
               id="btn-cancel-edit-spirals"
               type="button"
@@ -945,7 +945,7 @@ export const EditSpiralsModal: React.FC<EditSpiralsModalProps> = ({
               type="button"
               onClick={handleSaveAll}
               disabled={isSaved}
-              className={`inline-flex items-center space-x-2 px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer ${
+              className={`flex-1 sm:flex-none inline-flex items-center justify-center space-x-2 px-4 sm:px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer ${
                 isSaved
                   ? 'bg-emerald-500 text-white'
                   : 'bg-amber-500 hover:bg-amber-400 text-stone-950 hover:shadow-lg'
@@ -953,12 +953,12 @@ export const EditSpiralsModal: React.FC<EditSpiralsModalProps> = ({
             >
               {isSaved ? (
                 <>
-                  <Check className="w-4 h-4 text-white" />
+                  <Check className="w-4 h-4 text-white shrink-0" />
                   <span>Modifiche Salvate con Successo!</span>
                 </>
               ) : (
                 <>
-                  <Check className="w-4 h-4 text-stone-950" />
+                  <Check className="w-4 h-4 text-stone-950 shrink-0" />
                   <span>Salva Modifiche {termPlural} & Prodotti</span>
                 </>
               )}
