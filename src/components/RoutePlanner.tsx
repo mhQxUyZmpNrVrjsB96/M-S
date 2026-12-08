@@ -22,6 +22,7 @@ import {
   formatEuro, 
   getMachineOverallStockPercent, 
   getMachineCriticalSlotsCount,
+  getMachineDisplayName,
   CATEGORY_META 
 } from '../utils/vendingUtils';
 import { WAREHOUSE_DEPOT } from '../data/initialData';
@@ -62,7 +63,7 @@ export const RoutePlanner: React.FC = () => {
       ...route.pickingList.map(item => `- [ ] ${item.quantityToPick} ${item.unit} | ${item.productName}`),
       '-------------------------------------------------------',
       'ORDINE DELLE TAPPE:',
-      ...route.stops.map((s, idx) => `${idx + 1}. [${s.machine.code}] ${s.machine.name} - ${s.machine.address}`),
+      ...route.stops.map((s, idx) => `${idx + 1}. ${getMachineDisplayName(s.machine)} - ${s.machine.address}`),
     ];
 
     const text = lines.join('\n');
@@ -252,7 +253,7 @@ export const RoutePlanner: React.FC = () => {
                       <div className={`absolute top-9 left-1/2 -translate-x-1/2 bg-white text-stone-900 border border-stone-200 text-2xs px-2.5 py-1.5 rounded-lg shadow-md whitespace-nowrap z-30 pointer-events-none transition-opacity ${
                         isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                       }`}>
-                        <div className="font-bold">{stop.machine.code}: {stop.machine.name}</div>
+                        <div className="font-bold">{getMachineDisplayName(stop.machine)}</div>
                         <div className="text-stone-500">{stop.machine.address}</div>
                       </div>
                     </div>
@@ -317,8 +318,7 @@ export const RoutePlanner: React.FC = () => {
 
                       <div>
                         <div className="flex items-center space-x-2">
-                          <span className="font-mono font-bold text-xs text-stone-500">{stop.machine.code}</span>
-                          <span className="font-bold text-stone-900 text-sm">{stop.machine.name}</span>
+                          <span className="font-bold text-stone-900 text-sm">{getMachineDisplayName(stop.machine)}</span>
                         </div>
                         <p className="text-xs text-stone-500 mt-0.5">{stop.machine.address}</p>
 

@@ -30,6 +30,8 @@ export const SupabaseSyncModal: React.FC<SupabaseSyncModalProps> = ({ isOpen, on
     lastCloudSync,
     isCloudSyncing,
     cloudSyncError,
+    cloudConflict,
+    resolveCloudConflict,
     forceCloudSync,
     loadFromSupabaseCloud,
     saveSupabaseCredentials,
@@ -55,6 +57,21 @@ export const SupabaseSyncModal: React.FC<SupabaseSyncModalProps> = ({ isOpen, on
   const [isSavingCreds, setIsSavingCreds] = useState(false);
 
   if (!isOpen) return null;
+
+  const formatSyncDateTime = (iso: string | null) => {
+    if (!iso) return 'Nessuna sincronizzazione recente';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return 'Sincronizzato';
+    const now = new Date();
+    const sameDay =
+      d.getDate() === now.getDate() &&
+      d.getMonth() === now.getMonth() &&
+      d.getFullYear() === now.getFullYear();
+    const time = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    return sameDay
+      ? `Oggi alle ${time}`
+      : `${d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })} alle ${time}`;
+  };
 
   const handleManualSync = async () => {
     setFeedbackMsg(null);
@@ -94,13 +111,15 @@ export const SupabaseSyncModal: React.FC<SupabaseSyncModalProps> = ({ isOpen, on
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
       <div className="bg-stone-900 border border-stone-800 rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl text-stone-100 space-y-5 animate-in fade-in zoom-in-95 duration-150 my-auto">
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-stone-800">
-          <div className="flex items-center space-x-2.5">
-            <div className={`w-9 h-9 rounded-xl flex items-center justify-center border shadow-xs ${
-              supabaseStatus === 'connected' 
+          <div className="flex items-center space-x-2.5 min-w-0">
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center border shadow-xs shrink-0 ${
+              cloudConflict
+                ? 'bg-amber-500/15 border-amber-500/40 text-amber-400'
+                : supabaseStatus === 'connected' 
                 ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
                 : supabaseStatus === 'connecting'
                 ? 'bg-amber-500/15 border-amber-500/40 text-amber-400'
@@ -110,33 +129,78 @@ export const SupabaseSyncModal: React.FC<SupabaseSyncModalProps> = ({ isOpen, on
             }`}>
               <Cloud className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                Sincronizzazione Cloud Supabase
-                <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full uppercase tracking-wider font-bold ${
-                  supabaseStatus === 'connected'
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+            <div className="min-w-0">
+              <h3 className="text-base font-bold text-white flex flex-wrap items-center gap-2">
+                <span>Sincronizzazione Cloud</span>
+                <span className={`text-xs font-medium ${
+                  cloudConflict
+                    ? 'text-amber-300'
+                    : supabaseStatus === 'connected'
+                    ? 'text-emerald-400'
                     : supabaseStatus === 'connecting'
-                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse'
+                    ? 'text-amber-300'
                     : supabaseStatus === 'error'
-                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                    : 'bg-stone-800 text-stone-400 border border-stone-700'
+                    ? 'text-rose-400'
+                    : 'text-stone-400'
                 }`}>
-                  {supabaseStatus === 'connected' ? 'Attivo & Connesso' : supabaseStatus === 'connecting' ? 'Connessione...' : supabaseStatus === 'error' ? 'Errore' : 'In attesa credenziali'}
+                  · {cloudConflict ? 'Conflitto rilevato' : supabaseStatus === 'connected' ? 'Connesso' : supabaseStatus === 'connecting' ? 'Connessione...' : supabaseStatus === 'error' ? 'Errore' : 'Non configurato'}
                 </span>
               </h3>
-              <p className="text-2xs text-stone-400">Database PostgreSQL centralizzato e Realtime multidispositivo</p>
+              <p className="text-2xs text-stone-400">
+                Ultimo sync: <strong className="text-stone-200 font-mono tabular-nums">{formatSyncDateTime(lastCloudSync)}</strong>
+              </p>
             </div>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-400 hover:text-white transition-colors cursor-pointer"
+            className="p-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-400 hover:text-white transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        {/* Avviso conflitto multidispositivo */}
+        {cloudConflict && (
+          <div className="p-3.5 rounded-2xl bg-amber-950/70 border border-amber-500/60 space-y-3">
+            <div className="flex items-start gap-2.5 text-xs text-amber-100">
+              <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold block text-amber-200">
+                  Un altro dispositivo ha salvato dati più recenti ({formatSyncDateTime(cloudConflict.remoteUpdatedAt)})
+                </span>
+                <span className="text-amber-100/80 block mt-0.5 leading-snug">
+                  Per evitare di sovrascrivere il lavoro fatto sull’altro dispositivo, scegli quale versione mantenere:
+                </span>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={isCloudSyncing}
+                onClick={async () => {
+                  await resolveCloudConflict('download_cloud');
+                  setFeedbackMsg({ type: 'success', text: 'Versione più recente scaricata dal cloud.' });
+                }}
+                className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
+              >
+                Scarica versione dal Cloud
+              </button>
+              <button
+                type="button"
+                disabled={isCloudSyncing}
+                onClick={async () => {
+                  await resolveCloudConflict('keep_local');
+                  setFeedbackMsg({ type: 'success', text: 'Versione di questo dispositivo salvata sul cloud.' });
+                }}
+                className="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-amber-500/40 text-amber-200 text-xs font-bold cursor-pointer"
+              >
+                Mantieni dati di questo dispositivo
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Feedback messaggi */}
         {feedbackMsg && (
@@ -161,21 +225,19 @@ export const SupabaseSyncModal: React.FC<SupabaseSyncModalProps> = ({ isOpen, on
         )}
 
         {/* Info Multidispositivo */}
-        <div className="p-3.5 rounded-2xl bg-stone-950/80 border border-stone-800 flex items-center justify-between text-xs">
-          <div className="flex items-center space-x-3 text-stone-300">
-            <div className="flex items-center space-x-1.5 text-amber-400 font-mono text-2xs font-bold">
-              <Laptop className="w-4 h-4" />
-              <span>PC</span>
-              <span className="text-stone-600">•</span>
-              <Tablet className="w-4 h-4" />
-              <span>Tablet</span>
-              <span className="text-stone-600">•</span>
-              <Smartphone className="w-4 h-4" />
-              <span>Telefono</span>
-            </div>
+        <div className="p-3.5 rounded-2xl bg-stone-950/80 border border-stone-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center space-x-1.5 text-amber-400 font-mono text-2xs font-bold">
+            <Laptop className="w-4 h-4" />
+            <span>PC</span>
+            <span className="text-stone-600">·</span>
+            <Tablet className="w-4 h-4" />
+            <span>Tablet</span>
+            <span className="text-stone-600">·</span>
+            <Smartphone className="w-4 h-4" />
+            <span>Telefono</span>
           </div>
-          <span className="text-2xs text-stone-400">
-            {lastCloudSync ? `Ultimo sync: ${new Date(lastCloudSync).toLocaleTimeString('it-IT')}` : 'Nessuna sincronizzazione recente'}
+          <span className="text-2xs text-stone-400 tabular-nums">
+            Protezione conflitti attiva
           </span>
         </div>
 
@@ -183,19 +245,19 @@ export const SupabaseSyncModal: React.FC<SupabaseSyncModalProps> = ({ isOpen, on
         <div className="grid grid-cols-4 gap-2 text-center text-xs">
           <div className="p-2.5 rounded-xl bg-stone-800/50 border border-stone-700/50">
             <span className="text-2xs text-stone-400 block">Distributori</span>
-            <span className="font-bold text-white text-sm">{machines.length}</span>
+            <span className="font-bold text-white text-sm font-mono tabular-nums">{machines.length}</span>
           </div>
           <div className="p-2.5 rounded-xl bg-stone-800/50 border border-stone-700/50">
             <span className="text-2xs text-stone-400 block">Prodotti</span>
-            <span className="font-bold text-white text-sm">{products.length}</span>
+            <span className="font-bold text-white text-sm font-mono tabular-nums">{products.length}</span>
           </div>
           <div className="p-2.5 rounded-xl bg-stone-800/50 border border-stone-700/50">
-            <span className="text-2xs text-stone-400 block">Lotti Acquisto</span>
-            <span className="font-bold text-white text-sm">{purchases.length}</span>
+            <span className="text-2xs text-stone-400 block">Lotti</span>
+            <span className="font-bold text-white text-sm font-mono tabular-nums">{purchases.length}</span>
           </div>
           <div className="p-2.5 rounded-xl bg-stone-800/50 border border-stone-700/50">
             <span className="text-2xs text-stone-400 block">Ricariche</span>
-            <span className="font-bold text-white text-sm">{restockHistory.length}</span>
+            <span className="font-bold text-white text-sm font-mono tabular-nums">{restockHistory.length}</span>
           </div>
         </div>
 

@@ -28,7 +28,8 @@ import {
   formatEuro, 
   getMachineOverallStockPercent, 
   getMachineCriticalSlotsCount, 
-  CATEGORY_META 
+  CATEGORY_META,
+  getMachineDisplayName
 } from '../utils/vendingUtils';
 import { VendingMachine } from '../types';
 import { EditSpiralsModal } from './EditSpiralsModal';
@@ -108,6 +109,7 @@ export const StockMonitor: React.FC<StockMonitorProps> = ({ onNavigateToWarehous
   const filteredMachines = useMemo(() => {
     return machines.filter(m => {
       const matchesSearch = 
+        getMachineDisplayName(m).toLowerCase().includes(searchQuery.toLowerCase()) ||
         m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         m.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
         m.address.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -363,17 +365,14 @@ export const StockMonitor: React.FC<StockMonitorProps> = ({ onNavigateToWarehous
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xl leading-none shrink-0">
-                        {machine.type === 'caffe_calde' || machine.id === 'mach-03' 
+                        {getMachineDisplayName(machine) === 'Caffè'
                           ? '☕' 
-                          : machine.id === 'mach-02' 
+                          : getMachineDisplayName(machine) === 'Snack'
                             ? '🍪' 
                             : '🥤'}
                       </span>
-                      <span className="px-2 py-0.5 rounded font-mono font-bold text-xs bg-stone-900 text-amber-400 border border-stone-800 shrink-0">
-                        {machine.code}
-                      </span>
-                      <h3 className="font-bold text-stone-900 text-base leading-snug">
-                        {machine.name}
+                      <h3 className="font-bold text-stone-900 text-lg leading-snug">
+                        {getMachineDisplayName(machine)}
                       </h3>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-500">

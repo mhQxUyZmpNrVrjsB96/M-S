@@ -1,9 +1,9 @@
 import React, { useState, useMemo, useCallback, useRef } from 'react';
 import { 
-  Zap, 
   Check, 
   CheckCircle2,
   Package, 
+  PackageX,
   TrendingUp, 
   Coffee, 
   Sparkles, 
@@ -26,7 +26,7 @@ import {
   X
 } from 'lucide-react';
 import { useVending } from '../context/VendingContext';
-import { formatEuro, formatPercent, calculateFifoLoadPlan, consumeSlotFifo, getSlotActiveCost, costoUnitarioLotto } from '../utils/vendingUtils';
+import { formatEuro, formatPercent, calculateFifoLoadPlan, consumeSlotFifo, getSlotActiveCost, costoUnitarioLotto, getMachineDisplayName, sortMachinesDisplayOrder } from '../utils/vendingUtils';
 import { EditSpiralsModal } from './EditSpiralsModal';
 import { CoffeeRestockView } from './coffee/CoffeeRestockView';
 import { SmartNumberInput } from './common/SmartNumberInput';
@@ -46,8 +46,10 @@ export const QuickStoreRestock: React.FC = () => {
     restoreLastPreConfirmBackup
   } = useVending();
 
-  // Macchina selezionata (default la prima del negozio)
-  const [selectedMachineId, setSelectedMachineId] = useState<string>(() => machines[0]?.id || 'mach-01');
+  const orderedMachines = useMemo(() => sortMachinesDisplayOrder(machines), [machines]);
+
+  // Macchina selezionata (default Drink -> Snack -> Caffè)
+  const [selectedMachineId, setSelectedMachineId] = useState<string>(() => sortMachinesDisplayOrder(machines)[0]?.id || 'mach-01');
   const [cashWithdrawn, setCashWithdrawn] = useState<number | ''>('');
   const [operatorNotes, setOperatorNotes] = useState<string>('');
   const [isSaved, setIsSaved] = useState<boolean>(false);
@@ -69,8 +71,8 @@ export const QuickStoreRestock: React.FC = () => {
   }, []);
 
   const activeMachine = useMemo(() => {
-    return machines.find(m => m.id === selectedMachineId) || machines[0];
-  }, [machines, selectedMachineId]);
+    return orderedMachines.find(m => m.id === selectedMachineId) || orderedMachines[0];
+  }, [orderedMachines, selectedMachineId]);
 
   const isCoffee = activeMachine?.type === 'caffe_calde';
   const unitTerm = isCoffee ? 'Cassetto' : 'Spirale';
@@ -593,52 +595,21 @@ export const QuickStoreRestock: React.FC = () => {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-150">
-      {/* Header rapido */}
-      <div className="bg-white rounded-2xl border border-stone-200 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2">
-            <span className="p-2 rounded-xl bg-amber-500 text-white shadow-xs">
-              <Zap className="w-5 h-5" />
-            </span>
-            <h1 className="text-xl font-bold text-stone-900">
-              Carica Rapida In Negozio
-            </h1>
-          </div>
-          <p className="text-xs text-stone-500 mt-1">
-            Pensato per quando ti trovi fisicamente davanti ai distributori: compila rimanenze e cariche in meno di 1 minuto.
-          </p>
-        </div>
-
-        {/* Pulsante rapido riempi tutti */}
-        <button
-          onClick={handleFillAllMax}
-          className="inline-flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold text-xs transition-colors cursor-pointer"
-        >
-          <Sparkles className="w-4 h-4 text-emerald-600" />
-          <span>Riempi tutti al massimo</span>
-        </button>
-      </div>
 
       {/* Selezione dei 3 Distributori del Negozio */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {machines.map((m) => {
+        {orderedMachines.map((m) => {
           const isSelected = m.id === selectedMachineId;
           const totalUnits = m.slots.reduce((acc, s) => acc + s.currentStock, 0);
           const maxUnits = m.slots.reduce((acc, s) => acc + s.capacity, 0);
           const pct = maxUnits > 0 ? Math.round((totalUnits / maxUnits) * 100) : 0;
           
-          // Mural icon according to machine category / id
-          const machineIcon = m.type === 'caffe_calde' || m.id === 'mach-03' 
-            ? '☕' 
-            : m.id === 'mach-02' 
-              ? '🍪' 
+          const displayName = getMachineDisplayName(m);
+          const machineIcon = displayName === 'Caffè'
+            ? '☕'
+            : displayName === 'Snack'
+              ? '🍪'
               : '🥤';
-          
-          const categoryTag = m.type === 'caffe_calde' || m.id === 'mach-03'
-            ? 'Caffè & Calde'
-            : m.id === 'mach-02'
-              ? 'Snack & Alimenti'
-              : 'Bevande Fredde';
 
           return (
             <button
@@ -651,13 +622,11 @@ export const QuickStoreRestock: React.FC = () => {
               }`}
             >
               <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-1.5">
+                <div className="flex items-center space-x-2">
                   <span className="text-lg leading-none">{machineIcon}</span>
-                  <span className={`text-2xs font-mono font-bold px-2 py-0.5 rounded ${
-                    isSelected ? 'bg-stone-800 text-amber-300' : 'bg-stone-100 text-stone-700'
-                  }`}>
-                    {m.code}
-                  </span>
+                  <h3 className="font-bold text-base leading-none">
+                    {displayName}
+                  </h3>
                 </div>
                 <span className={`text-xs font-bold ${
                   pct <= 30 ? (isSelected ? 'text-rose-400' : 'text-rose-600') : (isSelected ? 'text-emerald-400' : 'text-emerald-600')
@@ -665,13 +634,7 @@ export const QuickStoreRestock: React.FC = () => {
                   {pct}% pieno
                 </span>
               </div>
-              <h3 className="font-bold text-sm mt-2 line-clamp-1">
-                {m.name}
-              </h3>
-              <div className="flex items-center justify-between mt-1">
-                <span className={`text-2xs font-medium ${isSelected ? 'text-amber-300/80' : 'text-amber-800'}`}>
-                  {categoryTag}
-                </span>
+              <div className="flex items-center justify-end mt-2">
                 <span className={`text-2xs font-mono ${isSelected ? 'text-stone-400' : 'text-stone-500'}`}>
                   {m.slots?.length || 0} {m.type === 'caffe_calde' ? 'cassetti' : 'spirali'}
                 </span>
@@ -708,21 +671,25 @@ export const QuickStoreRestock: React.FC = () => {
           {/* Lista Prodotti e Compilazione Touch */}
           <div className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
         <div className="px-5 py-4 border-b border-stone-200 bg-stone-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center space-x-2">
-              <h2 className="font-bold text-stone-900 text-sm">
-                {activeMachine?.name}
-              </h2>
-              <span className="text-2xs font-mono font-bold px-2 py-0.5 rounded bg-stone-200 text-stone-700">
-                {rowData.length} {unitTermPluralLower}
-              </span>
-            </div>
-            <p className="text-2xs text-stone-500 mt-0.5">
-              Inserisci i pezzi rimasti dentro e la quantità ricaricata
-            </p>
+          <div className="flex items-center space-x-2">
+            <h2 className="font-bold text-stone-900 text-sm">
+              {getMachineDisplayName(activeMachine)}
+            </h2>
+            <span className="text-2xs font-mono font-bold px-2 py-0.5 rounded bg-stone-200 text-stone-700">
+              {rowData.length} {unitTermPluralLower}
+            </span>
           </div>
 
-          <div className="flex items-center space-x-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleFillAllMax}
+              className="inline-flex items-center justify-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs transition-colors cursor-pointer shadow-2xs"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Riempi tutti al massimo</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setIsEditSpiralsOpen(true)}
@@ -731,13 +698,6 @@ export const QuickStoreRestock: React.FC = () => {
               <Sliders className="w-3.5 h-3.5 text-amber-700" />
               <span>Configura {unitTermPlural} a Mano</span>
             </button>
-
-            <div className="hidden md:flex items-center space-x-2 text-xs">
-              <span className="text-stone-500 font-medium">Formula:</span>
-              <span className="bg-white px-2.5 py-1 rounded-md border border-stone-200 text-2xs font-mono font-semibold text-emerald-700">
-                Venduto = Carica Prec. − Rimasti
-              </span>
-            </div>
           </div>
         </div>
 
@@ -873,12 +833,6 @@ export const QuickStoreRestock: React.FC = () => {
                       </div>
 
                       <div className="flex items-center gap-1 shrink-0 pt-0.5">
-                        <span 
-                          className="font-mono tabular-nums text-2xs font-bold text-stone-400 px-1.5 py-0.5 select-none"
-                          title={`Posizione #${originalIndex + 1} nella sequenza distributore`}
-                        >
-                          #{originalIndex + 1}
-                        </span>
                         {slotIdConfirmingDelete === row.slotId ? (
                           <div className="flex items-center space-x-1 bg-white border border-rose-300 rounded px-1.5 py-0.5 shadow-2xs animate-in fade-in">
                             <span className="text-3xs font-bold text-rose-700">Eliminare {unitTermLower}?</span>
@@ -998,9 +952,22 @@ export const QuickStoreRestock: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-4 sm:gap-6 bg-stone-50/80 p-3 rounded-xl border border-stone-200">
                     {/* 1. Rimasti dentro */}
                     <div className="flex flex-col items-center">
-                      <span className="text-2xs font-bold text-amber-900 uppercase tracking-wide">
-                        1. Rimasti dentro
-                      </span>
+                      <div className="flex items-center justify-center gap-1.5">
+                        <span className="text-2xs font-bold text-amber-900 uppercase tracking-wide">
+                          1. Rimasti dentro
+                        </span>
+                        {!row.showRemovedInput && (row.removed || 0) === 0 && (
+                          <button
+                            type="button"
+                            onClick={() => toggleShowRemovedInput(row.slotId)}
+                            className="p-0.5 rounded text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                            title="Segna pezzi scaduti o resi (non verranno contati come venduti)"
+                            aria-label="Segna pezzi scaduti o resi"
+                          >
+                            <PackageX className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                       <div className="flex items-center space-x-1 mt-1">
                         <button
                           type="button"
@@ -1028,16 +995,7 @@ export const QuickStoreRestock: React.FC = () => {
                       <span className="text-2xs text-stone-400 mt-0.5">da precedente {row.previousStock}</span>
 
                       {/* Controllo Prodotti Tolti/Rimossi non venduti (scaduti/resi) */}
-                      {!row.showRemovedInput && (row.removed || 0) === 0 ? (
-                        <button
-                          type="button"
-                          onClick={() => toggleShowRemovedInput(row.slotId)}
-                          className="mt-1 text-3xs text-stone-500 hover:text-amber-800 underline flex items-center gap-0.5 cursor-pointer"
-                          title="Se hai rimosso prodotti scaduti o da rendere a magazzino, segnalo qui così non vengono contati come venduti"
-                        >
-                          <span>− Hai tolto pezzi scaduti/resi?</span>
-                        </button>
-                      ) : (
+                      {(row.showRemovedInput || (row.removed || 0) > 0) && (
                         <div className="mt-1.5 p-1.5 bg-rose-50 border border-rose-200 rounded-lg flex flex-col items-center animate-in fade-in text-3xs">
                           <div className="flex items-center justify-between w-full space-x-1 text-rose-800 font-bold">
                             <span>Tolti (non venduti):</span>
@@ -1285,10 +1243,10 @@ export const QuickStoreRestock: React.FC = () => {
             </span>
             <div>
               <span className="text-xs font-bold text-stone-800 block">
-                {activeMachine?.name} ({activeMachine?.code})
+                {getMachineDisplayName(activeMachine)}
               </span>
               <span className="text-2xs text-stone-500">
-                {activeMachine?.slots.length || 0} {unitTermPluralLower} configurati • Verifica scorte e ricarica
+                {activeMachine?.slots.length || 0} {unitTermPluralLower}
               </span>
             </div>
           </div>
@@ -1312,10 +1270,7 @@ export const QuickStoreRestock: React.FC = () => {
       </div>
 
       {/* Tasto Gigante di Salvataggio con feedback */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
-        <p className="text-xs text-stone-500">
-          Premendo il pulsante, il sistema calcola i ricavi, scarica i prodotti dal magazzino centrale con il loro costo di acquisto e registra le vendite.
-        </p>
+      <div className="flex justify-end pt-2">
 
         <button
           id="btn-confirm-quick-restock"
@@ -1346,7 +1301,7 @@ export const QuickStoreRestock: React.FC = () => {
         isOpen={isReviewModalOpen}
         onClose={() => setIsReviewModalOpen(false)}
         onConfirm={handleSaveRestock}
-        machineName={activeMachine.name}
+        machineName={getMachineDisplayName(activeMachine)}
         machineCode={activeMachine.code}
         totals={totals}
         cashWithdrawn={cashWithdrawn}

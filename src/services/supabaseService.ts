@@ -735,7 +735,25 @@ async function syncTableRows(
   }
 }
 
-export async function pushFullDatabaseToSupabase(data: FullVendingData): Promise<{ success: boolean; error?: string }> {
+export async function fetchRemoteCloudUpdatedAt(): Promise<{ updatedAt: string | null; error?: string }> {
+  const supabase = getSupabase();
+  if (!supabase) return { updatedAt: null, error: 'Supabase non configurato' };
+  try {
+    const res = await supabase
+      .from('vending_store_state')
+      .select('updated_at')
+      .eq('id', 'primary_store')
+      .maybeSingle();
+    if (res.error) return { updatedAt: null, error: res.error.message };
+    return { updatedAt: (res.data as any)?.updated_at || null };
+  } catch (err: any) {
+    return { updatedAt: null, error: err?.message || 'Errore controllo versione cloud' };
+  }
+}
+
+export async function pushFullDatabaseToSupabase(
+  data: FullVendingData
+): Promise<{ success: boolean; error?: string; updatedAt?: string }> {
   const supabase = getSupabase();
   if (!supabase) {
     return { success: false, error: 'Supabase non configurato' };
@@ -785,7 +803,7 @@ export async function pushFullDatabaseToSupabase(data: FullVendingData): Promise
       console.warn('[Supabase] Errore parziale su tabella relazionale (snapshot salvato):', firstTableError);
     }
 
-    return { success: true };
+    return { success: true, updatedAt: timestamp };
   } catch (err: any) {
     console.error('[Supabase] Errore push completo:', err);
     return { success: false, error: err?.message || 'Errore di salvataggio su Supabase' };

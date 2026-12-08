@@ -71,14 +71,6 @@ const TABLET_GESTIONE_TABS: { id: NavTab; label: string; shortLabel: string; des
     iconColor: 'text-emerald-400',
   },
   {
-    id: 'products',
-    label: 'Listino & Prodotti',
-    shortLabel: 'Prodotti',
-    description: 'Prezzi, margini e soglie scorta',
-    icon: Store,
-    iconColor: 'text-rose-400',
-  },
-  {
     id: 'maintenance',
     label: 'Manutenzioni',
     shortLabel: 'Manutenzioni',
@@ -107,8 +99,23 @@ export const TabletAppLayout: React.FC<TabletAppLayoutProps> = ({
     checkpoints,
     restoreCheckpoint,
     supabaseStatus,
+    lastCloudSync,
+    isCloudSyncing,
+    cloudConflict,
     activePeriod
   } = useVending();
+
+  const formattedSyncTime = (() => {
+    if (!lastCloudSync) return null;
+    try {
+      return new Date(lastCloudSync).toLocaleTimeString('it-IT', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return null;
+    }
+  })();
 
   const headerRef = useRef<HTMLElement | null>(null);
   const [openMenu, setOpenMenu] = useState<'save' | 'view' | 'gestione' | null>(null);
@@ -188,7 +195,7 @@ export const TabletAppLayout: React.FC<TabletAppLayoutProps> = ({
               </button>
             )}
 
-            {/* Tasto Cloud Supabase Tablet */}
+            {/* Tasto Cloud Supabase Tablet con orario sincronizzazione */}
             <button
               type="button"
               id="btn-tablet-supabase-sync"
@@ -197,21 +204,38 @@ export const TabletAppLayout: React.FC<TabletAppLayoutProps> = ({
                 setIsSupabaseModalOpen(true);
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer active:scale-95 whitespace-nowrap shrink-0 ${
-                supabaseStatus === 'connected'
+                cloudConflict
+                  ? 'bg-rose-950/90 border-rose-500 text-rose-200'
+                  : supabaseStatus === 'connected'
                   ? 'bg-emerald-950/80 border-emerald-600/70 text-emerald-300'
-                  : supabaseStatus === 'connecting'
+                  : supabaseStatus === 'connecting' || isCloudSyncing
                   ? 'bg-amber-950/80 border-amber-600/70 text-amber-300 animate-pulse'
                   : supabaseStatus === 'error'
                   ? 'bg-rose-950/80 border-rose-600/70 text-rose-300'
                   : 'bg-stone-900 border-stone-700 text-stone-400'
               }`}
-              title="Cloud Supabase: Sincronizzazione in tempo reale"
+              title={
+                cloudConflict
+                  ? 'Conflitto Cloud: tocca per scegliere quale versione mantenere'
+                  : formattedSyncTime
+                  ? `Cloud Supabase sincronizzato alle ${formattedSyncTime}`
+                  : 'Cloud Supabase: Sincronizzazione in tempo reale'
+              }
             >
               <Cloud className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline">Cloud</span>
+              <span className="font-mono tabular-nums">
+                {cloudConflict
+                  ? 'Conflitto'
+                  : isCloudSyncing || supabaseStatus === 'connecting'
+                  ? 'Sync...'
+                  : supabaseStatus === 'connected' && formattedSyncTime
+                  ? `Sync ${formattedSyncTime}`
+                  : 'Cloud'}
+              </span>
               <span className={`w-2 h-2 rounded-full shrink-0 ${
+                cloudConflict ? 'bg-rose-400 animate-ping' :
                 supabaseStatus === 'connected' ? 'bg-emerald-400 animate-pulse' :
-                supabaseStatus === 'connecting' ? 'bg-amber-400 animate-ping' :
+                supabaseStatus === 'connecting' || isCloudSyncing ? 'bg-amber-400 animate-ping' :
                 supabaseStatus === 'error' ? 'bg-rose-400' : 'bg-stone-500'
               }`} />
             </button>
@@ -725,13 +749,13 @@ export const TabletAppLayout: React.FC<TabletAppLayoutProps> = ({
                   onSelectTab('products');
                   setIsSecondaryDrawerOpen(false);
                 }}
-                className="flex items-center justify-between p-3 rounded-xl bg-stone-950/70 border border-stone-800 hover:border-amber-500 text-left transition-colors cursor-pointer"
+                className="flex items-center justify-between p-3 rounded-xl bg-stone-950/70 border border-stone-800 hover:border-rose-500 text-left transition-colors cursor-pointer"
               >
                 <div className="flex items-center space-x-3">
-                  <Sliders className="w-5 h-5 text-amber-400" />
+                  <Store className="w-5 h-5 text-rose-400" />
                   <div>
-                    <span className="text-xs font-bold text-white block">Catalogo Articoli Generale</span>
-                    <span className="text-3xs text-stone-400">Elenco prezzi e descrizioni prodotti</span>
+                    <span className="text-xs font-bold text-white block">Prezzi, Prodotti &amp; Margini</span>
+                    <span className="text-3xs text-stone-400">Listino vendita, margini bassi e simulatore prezzi</span>
                   </div>
                 </div>
               </button>

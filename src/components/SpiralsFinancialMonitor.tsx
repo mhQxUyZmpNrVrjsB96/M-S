@@ -19,7 +19,7 @@ import {
   Info
 } from 'lucide-react';
 import { useVending } from '../context/VendingContext';
-import { formatEuro, formatPercent, CATEGORY_META } from '../utils/vendingUtils';
+import { formatEuro, formatPercent, CATEGORY_META, getMachineDisplayName } from '../utils/vendingUtils';
 import { TrackedSpiralRecord, ProductCategory } from '../types';
 
 export const SpiralsFinancialMonitor: React.FC = () => {
@@ -129,7 +129,7 @@ export const SpiralsFinancialMonitor: React.FC = () => {
                 const mTerm = m.type === 'caffe_calde' ? 'cassetti' : 'spirali';
                 return (
                   <option key={m.id} value={m.id}>
-                    {m.code} - {m.name} ({m.slots?.length || 0} {mTerm})
+                    {getMachineDisplayName(m)} ({m.slots?.length || 0} {mTerm})
                   </option>
                 );
               })}
@@ -168,7 +168,7 @@ export const SpiralsFinancialMonitor: React.FC = () => {
                     : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
                 }`}
               >
-                <span>{m.code}</span>
+                <span>{getMachineDisplayName(m)}</span>
                 <span className="opacity-80 font-normal">({activeSlots} {m.type === 'caffe_calde' ? 'cassetti' : 'spirali'}{closedSlots > 0 ? ` + ${closedSlots} storici` : ''})</span>
               </button>
             );
@@ -188,7 +188,7 @@ export const SpiralsFinancialMonitor: React.FC = () => {
                 Dato Complessivo Finanziario
               </span>
               <h3 className="text-base sm:text-lg font-bold text-white leading-snug">
-                {activeMachine ? `${activeMachine.name} (${activeMachine.code})` : 'Tutti i Distributori Negozio H24'}
+                {activeMachine ? `Distributore ${getMachineDisplayName(activeMachine)}` : 'Tutti i Distributori Negozio H24'}
               </h3>
             </div>
           </div>
@@ -385,7 +385,7 @@ export const SpiralsFinancialMonitor: React.FC = () => {
                           )}
 
                           <span className="text-2xs font-mono font-semibold text-stone-500 bg-stone-100 px-2 py-0.5 rounded border border-stone-200">
-                            {spiral.machineCode} • {spiral.machineName}
+                            {getMachineDisplayName({ code: spiral.machineCode, name: spiral.machineName })}
                           </span>
                         </div>
 

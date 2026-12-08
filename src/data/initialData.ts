@@ -73,7 +73,7 @@ export const INITIAL_MACHINES: VendingMachine[] = [
   {
     id: 'mach-01',
     code: 'DA-01',
-    name: 'Distributore 1 - Bevande Fredde (Refrigerato)',
+    name: 'Drink',
     type: 'snack_bevande',
     address: 'Punto Vendita H24 - Parete Sinistra',
     zone: 'Negozio H24',
@@ -92,7 +92,7 @@ export const INITIAL_MACHINES: VendingMachine[] = [
   {
     id: 'mach-02',
     code: 'DA-02',
-    name: 'Distributore 2 - Snack & Alimenti',
+    name: 'Snack',
     type: 'snack_bevande',
     address: 'Punto Vendita H24 - Parete Centrale',
     zone: 'Negozio H24',
@@ -111,7 +111,7 @@ export const INITIAL_MACHINES: VendingMachine[] = [
   {
     id: 'mach-03',
     code: 'DA-03',
-    name: 'Distributore 3 - Caffè & Bevande Calde',
+    name: 'Caffè',
     type: 'caffe_calde',
     address: 'Punto Vendita H24 - Parete Destra',
     zone: 'Negozio H24',

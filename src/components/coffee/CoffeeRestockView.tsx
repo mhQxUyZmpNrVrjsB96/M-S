@@ -18,7 +18,7 @@ import {
   PieChart as PieIcon
 } from 'lucide-react';
 import { VendingMachine, Product, PurchaseBatch, MachineSlot, RestockSession } from '../../types';
-import { formatEuro, formatPercent, calculateFifoLoadPlan, getSlotActiveCost } from '../../utils/vendingUtils';
+import { formatEuro, formatPercent, calculateFifoLoadPlan, getSlotActiveCost, getMachineDisplayName } from '../../utils/vendingUtils';
 import { calculateCoffeeMachineAnalytics, DEFAULT_COFFEE_PRESETS, BeverageBreakdownItem } from '../../utils/coffeeUtils';
 import { ManageDosagePresetsModal } from './ManageDosagePresetsModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
@@ -272,28 +272,6 @@ export const CoffeeRestockView: React.FC<CoffeeRestockViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Banner Esplicativo Modello Caffè */}
-      <div className="bg-linear-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-5 shadow-xs">
-        <div className="flex items-start space-x-3.5">
-          <div className="p-2.5 bg-amber-600 text-white rounded-xl shadow-xs shrink-0">
-            <Coffee className="w-5 h-5" />
-          </div>
-          <div className="flex-1 text-sm text-stone-700">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-stone-900 text-base">
-                Gestione Intelligente Caffè & Bevande Calde ({machine.code})
-              </h3>
-              <span className="text-xs bg-amber-100 text-amber-900 font-semibold px-2.5 py-1 rounded-full border border-amber-300/60">
-                Metodo Consumi & Contatore
-              </span>
-            </div>
-            <p className="mt-1 text-stone-600 leading-relaxed">
-              Dato che le polveri e i chicchi vengono versati sfusi nei contenitori, <strong className="text-stone-900">non serve contare i grammi rimasti</strong>. Inserisci semplicemente la <strong className="text-stone-900">lettura del contatore battute</strong> e quante <strong className="text-stone-900">buste o confezioni hai aggiunto</strong>. Il gestionale calcola il <strong className="text-amber-800">costo reale FIFO dal magazzino</strong>, il <strong className="text-emerald-800">margine esatto</strong> e la <strong className="text-stone-900">stima di cosa va di più</strong>!
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* Rilevazione Contatore Battute & Incasso */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Contatore Erogazioni */}
@@ -399,9 +377,6 @@ export const CoffeeRestockView: React.FC<CoffeeRestockViewProps> = ({
               <Package className="w-5 h-5 text-amber-600" />
               Carica Cassetti (Buste Polveri, Chicchi & Accessori)
             </h3>
-            <p className="text-xs text-stone-500 mt-0.5">
-              Seleziona quante buste intere o frazioni hai aggiunto direttamente nei contenitori della macchinetta
-            </p>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto">
             <button

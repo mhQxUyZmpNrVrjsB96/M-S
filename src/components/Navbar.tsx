@@ -74,14 +74,6 @@ const GESTIONE_TABS: { id: NavTab; label: string; shortLabel: string; descriptio
     iconColor: 'text-emerald-400',
   },
   {
-    id: 'products',
-    label: 'Listino Prezzi & Prodotti',
-    shortLabel: 'Prodotti & Prezzi',
-    description: 'Catalogo articoli, margini e soglie scorta',
-    icon: Store,
-    iconColor: 'text-rose-400',
-  },
-  {
     id: 'maintenance',
     label: 'Manutenzioni',
     shortLabel: 'Manutenzioni',
@@ -99,6 +91,14 @@ const FINANZA_TABS: { id: NavTab; label: string; shortLabel: string; description
     description: 'Ricavi vendite e margini per distributore',
     icon: BarChart3,
     iconColor: 'text-violet-400',
+  },
+  {
+    id: 'products',
+    label: 'Prezzi, Prodotti & Margini',
+    shortLabel: 'Prezzi & Prodotti',
+    description: 'Listino vendita, margini, simulatore prezzi e migliori costi',
+    icon: Store,
+    iconColor: 'text-rose-400',
   },
   {
     id: 'analytics',
@@ -144,8 +144,23 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, onSelectTab, onSwitc
     checkpoints,
     restoreCheckpoint,
     supabaseStatus,
+    lastCloudSync,
+    isCloudSyncing,
+    cloudConflict,
     activePeriod
   } = useVending();
+
+  const formattedSyncTime = useMemo(() => {
+    if (!lastCloudSync) return null;
+    try {
+      return new Date(lastCloudSync).toLocaleTimeString('it-IT', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return null;
+    }
+  }, [lastCloudSync]);
 
   const headerRef = useRef<HTMLElement | null>(null);
   const [openMenu, setOpenMenu] = useState<'save' | 'system' | 'gestione' | 'finanza' | null>(null);
@@ -337,7 +352,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, onSelectTab, onSwitc
               )}
             </div>
 
-            {/* 2. Stato Cloud Supabase */}
+            {/* 2. Stato Cloud Supabase con orario sincronizzazione */}
             <button
               id="btn-supabase-sync-modal"
               type="button"
@@ -346,21 +361,38 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, onSelectTab, onSwitc
                 setIsSupabaseModalOpen(true);
               }}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                supabaseStatus === 'connected'
+                cloudConflict
+                  ? 'bg-rose-950/90 border-rose-500 text-rose-200 hover:bg-rose-900'
+                  : supabaseStatus === 'connected'
                   ? 'bg-emerald-950/70 border-emerald-600/70 text-emerald-300 hover:bg-emerald-900/80 shadow-xs'
-                  : supabaseStatus === 'connecting'
+                  : supabaseStatus === 'connecting' || isCloudSyncing
                   ? 'bg-amber-950/70 border-amber-600/70 text-amber-300 hover:bg-amber-900/80 animate-pulse'
                   : supabaseStatus === 'error'
                   ? 'bg-rose-950/70 border-rose-600/70 text-rose-300 hover:bg-rose-900/80'
                   : 'bg-stone-900 border-stone-700/80 text-stone-400 hover:text-stone-200'
               }`}
-              title="Cloud Supabase: Sincronizzazione in tempo reale PC, Tablet, Smartphone"
+              title={
+                cloudConflict
+                  ? 'Conflitto Cloud rilevato: clicca per scegliere se scaricare i dati più recenti o mantenere quelli locali'
+                  : formattedSyncTime
+                  ? `Cloud Supabase sincronizzato alle ${formattedSyncTime}`
+                  : 'Cloud Supabase: Sincronizzazione in tempo reale PC, Tablet, Smartphone'
+              }
             >
               <Cloud className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">Cloud</span>
+              <span className="font-mono tabular-nums">
+                {cloudConflict
+                  ? 'Conflitto'
+                  : isCloudSyncing || supabaseStatus === 'connecting'
+                  ? 'Sync...'
+                  : supabaseStatus === 'connected' && formattedSyncTime
+                  ? `Sync ${formattedSyncTime}`
+                  : 'Cloud'}
+              </span>
               <span className={`w-2 h-2 rounded-full shrink-0 ${
+                cloudConflict ? 'bg-rose-400 animate-ping' :
                 supabaseStatus === 'connected' ? 'bg-emerald-400 animate-pulse' :
-                supabaseStatus === 'connecting' ? 'bg-amber-400 animate-ping' :
+                supabaseStatus === 'connecting' || isCloudSyncing ? 'bg-amber-400 animate-ping' :
                 supabaseStatus === 'error' ? 'bg-rose-400' : 'bg-stone-500'
               }`} />
             </button>

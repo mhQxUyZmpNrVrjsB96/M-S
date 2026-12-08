@@ -25,7 +25,8 @@ import {
   CATEGORY_META, 
   exportSalesCSV,
   formatBatchConsumptionSummary,
-  oggiLocale
+  oggiLocale,
+  getMachineDisplayName
 } from '../utils/vendingUtils';
 import { ProductCategory, RestockSession } from '../types';
 
@@ -240,7 +241,7 @@ export const ProfitsDashboard: React.FC = () => {
         DataRilevazione: new Date(session.timestamp).toLocaleDateString('it-IT'),
         Ora: new Date(session.timestamp).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }),
         CodiceDistributore: session.machineCode,
-        NomeDistributore: session.machineName,
+        NomeDistributore: getMachineDisplayName({ code: session.machineCode, name: session.machineName }),
         SlotSpirale: item.slotLabel,
         Prodotto: item.productName,
         ScortaPrecedente: item.previousStock,
@@ -338,7 +339,7 @@ export const ProfitsDashboard: React.FC = () => {
             >
               <option value="all">Tutti i Distributori</option>
               {machines.map(m => (
-                <option key={m.id} value={m.id}>{m.code} - {m.name}</option>
+                <option key={m.id} value={m.id}>{getMachineDisplayName(m)}</option>
               ))}
             </select>
           </div>
@@ -423,18 +424,13 @@ export const ProfitsDashboard: React.FC = () => {
                 </span>
               )}
             </div>
-            <p className="text-xs text-stone-600 mt-0.5">
-              {firstLoadInfo 
-                ? `Il fatturato lordo e le altre 3 voci finanziarie partono dalla prima immissione del ${firstLoadInfo.dateStr} sul distributore ${firstLoadInfo.machineName} (${firstLoadInfo.machineCode}).`
-                : 'Tutti i conteggi di fatturato, costi merci, utile e pezzi venduti calcoleranno a partire dal primo carico merce effettuato.'}
-            </p>
           </div>
         </div>
 
         {firstLoadInfo && (
           <div className="text-right shrink-0">
             <span className="text-3xs text-stone-400 uppercase font-semibold block">Primo Intervento</span>
-            <span className="text-xs font-mono font-bold text-purple-900">{firstLoadInfo.machineCode} • {firstLoadInfo.itemsCount} slot</span>
+            <span className="text-xs font-mono font-bold text-purple-900">{getMachineDisplayName({ code: firstLoadInfo.machineCode, name: firstLoadInfo.machineName })} • {firstLoadInfo.itemsCount} slot</span>
           </div>
         )}
       </div>
@@ -763,8 +759,7 @@ export const ProfitsDashboard: React.FC = () => {
                         {new Date(session.timestamp).toLocaleDateString('it-IT')} {new Date(session.timestamp).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}
                       </td>
                       <td className="py-3 px-4">
-                        <span className="font-mono font-bold text-stone-700 mr-1.5">{session.machineCode}</span>
-                        <span className="text-stone-900 font-medium">{session.machineName}</span>
+                        <span className="text-stone-900 font-bold">{getMachineDisplayName({ code: session.machineCode, name: session.machineName })}</span>
                       </td>
                       <td className="py-3 px-4 text-center font-bold text-stone-800">
                         {session.totalSold} pz

@@ -23,7 +23,8 @@ import {
   consumeSlotFifo, 
   calculateFifoLoadPlan, 
   formatBatchConsumptionSummary,
-  getSlotActiveCost
+  getSlotActiveCost,
+  getMachineDisplayName
 } from '../utils/vendingUtils';
 import { RestockReviewModal } from './common/RestockReviewModal';
 import { SmartNumberInput } from './common/SmartNumberInput';
@@ -381,7 +382,7 @@ export const RestockModal: React.FC = () => {
             >
               {machines.map(m => (
                 <option key={m.id} value={m.id}>
-                  {m.code} - {m.name} ({m.zone})
+                  {getMachineDisplayName(m)}
                 </option>
               ))}
             </select>

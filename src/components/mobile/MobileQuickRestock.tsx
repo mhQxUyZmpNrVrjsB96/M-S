@@ -11,10 +11,11 @@ import {
   RotateCcw,
   X,
   PackagePlus,
+  PackageX,
   AlertTriangle,
 } from 'lucide-react';
 import { useVending } from '../../context/VendingContext';
-import { formatEuro, consumeSlotFifo, calculateFifoLoadPlan, getSlotActiveCost } from '../../utils/vendingUtils';
+import { formatEuro, consumeSlotFifo, calculateFifoLoadPlan, getSlotActiveCost, getMachineDisplayName, sortMachinesDisplayOrder } from '../../utils/vendingUtils';
 import { EditSpiralsModal } from '../EditSpiralsModal';
 import { CoffeeRestockView } from '../coffee/CoffeeRestockView';
 import { SmartNumberInput } from '../common/SmartNumberInput';
@@ -53,12 +54,7 @@ function getShelfGroupKey(slotLabel: string): { key: string; chipLabel: string; 
 }
 
 function getShortMachineLabel(name: string, code: string, type: string): string {
-  if (type === 'caffe_calde') return 'Caffè';
-  const lower = (name || '').toLowerCase();
-  if (lower.includes('bevand') || lower.includes('bibit') || lower.includes('fredd')) return 'Bibite';
-  if (lower.includes('snack') || lower.includes('aliment')) return 'Snack';
-  const stripped = (name || code).replace(/Distributore \d+\s*-\s*/i, '').trim();
-  return stripped.split(' ')[0] || code;
+  return getMachineDisplayName({ name, code, type });
 }
 
 export const MobileQuickRestock: React.FC<MobileQuickRestockProps> = ({ onRestockSuccess }) => {
@@ -71,8 +67,10 @@ export const MobileQuickRestock: React.FC<MobileQuickRestockProps> = ({ onRestoc
     restoreLastPreConfirmBackup,
   } = useVending();
 
-  // Macchina attiva
-  const [selectedMachineId, setSelectedMachineId] = useState<string>(() => machines[0]?.id || 'mach-01');
+  const orderedMachines = useMemo(() => sortMachinesDisplayOrder(machines), [machines]);
+
+  // Macchina attiva (ordine Drink -> Snack -> Caffè)
+  const [selectedMachineId, setSelectedMachineId] = useState<string>(() => sortMachinesDisplayOrder(machines)[0]?.id || 'mach-01');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterShelf, setFilterShelf] = useState<string>('all'); // 'all' | 'modified' | shelfKey
   const [expandedSlotIds, setExpandedSlotIds] = useState<Record<string, boolean>>({});
@@ -88,8 +86,8 @@ export const MobileQuickRestock: React.FC<MobileQuickRestockProps> = ({ onRestoc
   const [showSummaryModal, setShowSummaryModal] = useState(false);
 
   const activeMachine = useMemo(() => {
-    return machines.find(m => m.id === selectedMachineId) || machines[0];
-  }, [machines, selectedMachineId]);
+    return orderedMachines.find(m => m.id === selectedMachineId) || orderedMachines[0];
+  }, [orderedMachines, selectedMachineId]);
 
   const isCoffee = activeMachine?.type === 'caffe_calde';
   const unitTerm = isCoffee ? 'cassetto' : 'spirale';
@@ -570,7 +568,7 @@ export const MobileQuickRestock: React.FC<MobileQuickRestockProps> = ({ onRestoc
     <div className="space-y-3.5">
       {/* 1. SELETTORE DISTRIBUTORE COMPATTO (1 RIGA PULITA) */}
       <div className="bg-stone-900/95 border border-stone-800 rounded-2xl p-1.5 grid grid-cols-3 gap-1.5">
-        {machines.map(m => {
+        {orderedMachines.map(m => {
           const isSelected = m.id === activeMachine.id;
           const totalStock = Array.isArray(m.slots) ? m.slots.reduce((a, b) => a + (b.currentStock || 0), 0) : 0;
           const totalCap = Array.isArray(m.slots) ? m.slots.reduce((a, b) => a + (b.capacity || 0), 0) : 0;
@@ -595,7 +593,7 @@ export const MobileQuickRestock: React.FC<MobileQuickRestockProps> = ({ onRestoc
                   isSelected ? 'text-stone-900/80 font-bold' : 'text-stone-400'
                 }`}
               >
-                {m.type === 'caffe_calde' ? m.code : `${pct}% scorta`}
+                {m.type === 'caffe_calde' ? `${m.slots?.length || 0} cassetti` : `${pct}% scorta`}
               </span>
             </button>
           );
@@ -1143,9 +1141,11 @@ export const MobileQuickRestock: React.FC<MobileQuickRestockProps> = ({ onRestoc
                                     <button
                                       type="button"
                                       onClick={() => toggleShowRemovedInput(row.slotId)}
-                                      className="h-10 px-2 text-xs text-stone-400 hover:text-rose-300 font-medium cursor-pointer"
+                                      className="h-10 w-10 rounded-xl bg-stone-900 border border-stone-800 text-stone-400 hover:text-rose-300 hover:border-rose-500/40 flex items-center justify-center cursor-pointer active:scale-95 transition-colors"
+                                      title="Segna pezzi scaduti o resi"
+                                      aria-label="Segna pezzi scaduti o resi"
                                     >
-                                      + Segna scaduti/resi
+                                      <PackageX className="w-4 h-4" />
                                     </button>
                                   ) : (
                                     <span />
@@ -1233,7 +1233,7 @@ export const MobileQuickRestock: React.FC<MobileQuickRestockProps> = ({ onRestoc
           isOpen={showSummaryModal}
           onClose={() => setShowSummaryModal(false)}
           onConfirm={handleSaveRestock}
-          machineName={activeMachine?.name || 'Distributore'}
+          machineName={getMachineDisplayName(activeMachine)}
           machineCode={activeMachine?.code || ''}
           totals={{
             totalSold: totals.totalSold,

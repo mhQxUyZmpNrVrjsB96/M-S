@@ -102,8 +102,8 @@ function MainLayout() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Mural Tribute Hero Banner */}
-        <MuralHeroBanner />
+        {/* Mural Tribute Hero Banner - visibile solo nella prima pagina */}
+        {currentTab === 'quick_restock' && <MuralHeroBanner />}
 
         {currentTab === 'quick_restock' && <QuickStoreRestock />}
         {currentTab === 'stock' && <StockMonitor onNavigateToWarehouse={() => setCurrentTab('warehouse')} />}
@@ -126,24 +126,20 @@ function MainLayout() {
       <UndoNotificationBanner />
 
       {/* Footer */}
-      <footer className="border-t border-stone-800/80 bg-stone-950/90 py-5 mt-auto">
+      <footer className="border-t border-stone-800/80 bg-stone-950/90 py-4 mt-auto">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-400 gap-3">
           <div className="flex items-center space-x-2">
             <span className="font-graffiti text-amber-400 text-sm font-bold tracking-wide">M&amp;S</span>
-            <span className="font-bold text-white uppercase tracking-wider">TAKE A MANAGMENT</span>
-            <span className="text-stone-600">•</span>
-            <span className="text-stone-400">Negozio H24 Distributori Automatici</span>
+            <span className="font-bold text-white uppercase tracking-wider">TAKE A BREAK</span>
           </div>
           <div className="flex items-center space-x-3 text-2xs text-stone-400">
             <button
               onClick={() => handleSetViewMode('mobile')}
-              className="text-amber-400 hover:underline flex items-center gap-1 font-bold"
+              className="text-amber-400 hover:underline flex items-center gap-1 font-bold cursor-pointer"
             >
               <Smartphone className="w-3 h-3" />
               Versione per Telefono
             </button>
-            <span className="text-stone-700">•</span>
-            <span>Riconciliazione Rapida &amp; Lotti</span>
           </div>
         </div>
       </footer>

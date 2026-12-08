@@ -12,7 +12,7 @@ import {
   RotateCcw,
   Sparkles
 } from 'lucide-react';
-import { formatEuro } from '../../utils/vendingUtils';
+import { formatEuro, getMachineDisplayName } from '../../utils/vendingUtils';
 
 export interface RestockReviewItem {
   slotId: string;
@@ -101,7 +101,7 @@ export const RestockReviewModal: React.FC<RestockReviewModalProps> = ({
                   Riepilogo e Report Modifiche
                 </h2>
                 <p className="text-xs text-stone-600 mt-0.5">
-                  Verifica cosa è stato rilevato e caricato in <strong className="text-stone-900">{machineName}</strong> ({machineCode}) prima di salvare.
+                  Verifica cosa è stato rilevato e caricato in <strong className="text-stone-900">{getMachineDisplayName({ code: machineCode, name: machineName })}</strong> prima di salvare.
                 </p>
               </div>
             </div>

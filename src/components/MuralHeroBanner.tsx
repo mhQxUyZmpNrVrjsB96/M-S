@@ -22,35 +22,24 @@ export const MuralHeroBanner: React.FC = () => {
         {/* Brand & Store Overview */}
         <div className="space-y-2">
           <div className="flex items-center space-x-2.5">
-            <span className="px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono font-bold text-xs">
-              M&amp;S
-            </span>
             <h1 className="font-outfit text-lg sm:text-xl font-bold text-white tracking-tight">
-              Negozio Automatico H24
+              M&amp;S TAKE A BREAK
             </h1>
-            <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center space-x-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-              <span>Attivo</span>
-            </span>
           </div>
-
-          <p className="text-xs text-stone-400 max-w-2xl leading-relaxed">
-            Gestione centralizzata dei 3 distributori del negozio: <strong className="text-stone-300">Caffè espresso &amp; calde</strong>, <strong className="text-stone-300">Snack &amp; alimentari</strong> e <strong className="text-stone-300">Bevande refrigerate</strong>.
-          </p>
 
           {/* Machine summary badges */}
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <div className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-stone-800/60 border border-stone-700/60 text-2xs text-stone-300">
-              <span>☕ DA-03 Calde:</span>
-              <span className="font-semibold text-white">{machines.find(m => m.id === 'mach-03')?.slots?.length || 0} spirali</span>
+              <span>🥤 Drink:</span>
+              <span className="font-semibold text-white">{machines.find(m => m.id === 'mach-01')?.slots?.length || 0} spirali</span>
             </div>
             <div className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-stone-800/60 border border-stone-700/60 text-2xs text-stone-300">
-              <span>🍪 DA-02 Snack:</span>
+              <span>🍪 Snack:</span>
               <span className="font-semibold text-white">{machines.find(m => m.id === 'mach-02')?.slots?.length || 0} spirali</span>
             </div>
             <div className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-stone-800/60 border border-stone-700/60 text-2xs text-stone-300">
-              <span>🥤 DA-01 Bevande:</span>
-              <span className="font-semibold text-white">{machines.find(m => m.id === 'mach-01')?.slots?.length || 0} spirali</span>
+              <span>☕ Caffè:</span>
+              <span className="font-semibold text-white">{machines.find(m => m.id === 'mach-03')?.slots?.length || 0} cassetti</span>
             </div>
           </div>
         </div>

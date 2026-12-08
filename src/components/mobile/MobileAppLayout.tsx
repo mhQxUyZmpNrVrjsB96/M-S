@@ -58,7 +58,22 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
     undoLastAction,
     saveAllDataNow,
     supabaseStatus,
+    lastCloudSync,
+    isCloudSyncing,
+    cloudConflict,
   } = useVending();
+
+  const formattedSyncTime = (() => {
+    if (!lastCloudSync) return null;
+    try {
+      return new Date(lastCloudSync).toLocaleTimeString('it-IT', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return null;
+    }
+  })();
 
   const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -128,24 +143,41 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
               type="button"
               id="btn-mobile-supabase-sync"
               onClick={() => setIsSupabaseModalOpen(true)}
-              className={`w-10 h-10 rounded-xl border flex items-center justify-center relative cursor-pointer active:scale-95 transition-transform ${
-                supabaseStatus === 'connected'
+              className={`h-10 px-2.5 rounded-xl border flex items-center gap-1.5 relative cursor-pointer active:scale-95 transition-transform ${
+                cloudConflict
+                  ? 'bg-rose-950/80 text-rose-200 border-rose-500'
+                  : supabaseStatus === 'connected'
                   ? 'bg-emerald-950/70 text-emerald-300 border-emerald-600/60'
-                  : supabaseStatus === 'connecting'
+                  : supabaseStatus === 'connecting' || isCloudSyncing
                   ? 'bg-amber-950/70 text-amber-300 border-amber-600/60'
                   : supabaseStatus === 'error'
                   ? 'bg-rose-950/70 text-rose-300 border-rose-600/60'
                   : 'bg-stone-900 text-stone-400 border-stone-700'
               }`}
-              title="Stato sincronizzazione Cloud Supabase"
+              title={
+                cloudConflict
+                  ? 'Conflitto Cloud: tocca per scegliere quale versione tenere'
+                  : formattedSyncTime
+                  ? `Cloud sincronizzato alle ${formattedSyncTime}`
+                  : 'Stato sincronizzazione Cloud Supabase'
+              }
               aria-label="Sincronizzazione Cloud Supabase"
             >
-              <Cloud className="w-4.5 h-4.5" />
+              <Cloud className="w-4 h-4 shrink-0" />
+              <span className="text-[11px] font-mono font-bold tabular-nums leading-none">
+                {cloudConflict
+                  ? '!'
+                  : isCloudSyncing || supabaseStatus === 'connecting'
+                  ? '...'
+                  : formattedSyncTime || 'Cloud'}
+              </span>
               <span
-                className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-stone-950 ${
-                  supabaseStatus === 'connected'
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                  cloudConflict
+                    ? 'bg-rose-400 animate-ping'
+                    : supabaseStatus === 'connected'
                     ? 'bg-emerald-400'
-                    : supabaseStatus === 'connecting'
+                    : supabaseStatus === 'connecting' || isCloudSyncing
                     ? 'bg-amber-400 animate-pulse'
                     : supabaseStatus === 'error'
                     ? 'bg-rose-400'

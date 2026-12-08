@@ -38,6 +38,74 @@ export interface SlotFifoConsumptionResult {
   remainingBatches: SlotLoadedBatch[];
 }
 
+/**
+ * Restituisce il nome breve e coerente del distributore ("Caffè", "Drink", "Snack")
+ * su tutte le pagine del gestionale, indipendentemente dal vecchio codice o nome salvato.
+ */
+export function getMachineDisplayName(input?: {
+  id?: string;
+  code?: string;
+  name?: string;
+  type?: string;
+} | null): string {
+  if (!input) return 'Distributore';
+  const id = (input.id || '').trim().toLowerCase();
+  const code = (input.code || '').trim().toLowerCase();
+  const name = (input.name || '').trim();
+  const lower = name.toLowerCase();
+  const type = (input.type || '').trim().toLowerCase();
+
+  if (
+    type === 'caffe_calde' ||
+    id === 'mach-03' ||
+    code === 'da-03' ||
+    lower.includes('caff') ||
+    lower.includes('cald') ||
+    lower.includes('coffee')
+  ) {
+    return 'Caffè';
+  }
+  if (
+    id === 'mach-01' ||
+    code === 'da-01' ||
+    lower.includes('drink') ||
+    lower.includes('bevand') ||
+    lower.includes('bibit') ||
+    lower.includes('fredd') ||
+    lower.includes('refrigerat')
+  ) {
+    return 'Drink';
+  }
+  if (
+    id === 'mach-02' ||
+    code === 'da-02' ||
+    lower.includes('snack') ||
+    lower.includes('aliment') ||
+    lower.includes('merend')
+  ) {
+    return 'Snack';
+  }
+
+  const cleaned = name
+    .replace(/^distributore\s*\d*\s*[-–:]\s*/i, '')
+    .replace(/^da-\d+\s*[-–:]?\s*/i, '')
+    .trim();
+  return cleaned || input.code || 'Distributore';
+}
+
+export function sortMachinesDisplayOrder<
+  T extends { id?: string; code?: string; name?: string; type?: string }
+>(list: T[]): T[] {
+  const rank = (m: T): number => {
+    const label = getMachineDisplayName(m);
+    if (label === 'Drink') return 0;
+    if (label === 'Snack') return 1;
+    if (label === 'Caffè') return 2;
+    return 3;
+  };
+  return [...list].sort((a, b) => rank(a) - rank(b));
+}
+
 export function roundUnitCost(val: number): number {
   if (!Number.isFinite(val)) return 0;
   return Math.round((val + Number.EPSILON) * 10000) / 10000;

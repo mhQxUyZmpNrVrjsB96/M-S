@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useVending } from '../context/VendingContext';
 import { MaintenanceRecord, MaintenanceType } from '../types';
-import { formatEuro, parseEuro, oggiLocale } from '../utils/vendingUtils';
+import { formatEuro, parseEuro, oggiLocale, getMachineDisplayName } from '../utils/vendingUtils';
 
 export const MaintenanceManager: React.FC = () => {
   const { machines, maintenances, addMaintenance, deleteMaintenance } = useVending();
@@ -89,7 +89,7 @@ export const MaintenanceManager: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const machine = machines.find(m => m.id === selectedMachineId);
-    const machineName = machine ? machine.name : 'Distributore';
+    const machineName = machine ? getMachineDisplayName(machine) : 'Distributore';
 
     if (entryType === 'manutenzione') {
       if (!note.trim()) {
@@ -150,9 +150,6 @@ export const MaintenanceManager: React.FC = () => {
                 <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
                   <span>Manutenzioni &amp; Sostituzione Componenti</span>
                 </h1>
-                <p className="text-xs text-stone-400 mt-0.5">
-                  Gestione indipendente per i 3 distributori automatici del punto vendita M&amp;S
-                </p>
               </div>
             </div>
           </div>
@@ -177,9 +174,6 @@ export const MaintenanceManager: React.FC = () => {
             <span className="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
               <DollarSign className="w-4 h-4 text-emerald-400" />
               Calcolo Totale Componenti Sostituiti
-            </span>
-            <span className="text-2xs text-stone-400">
-              Conteggio indipendente ricambi
             </span>
           </div>
 
@@ -207,14 +201,11 @@ export const MaintenanceManager: React.FC = () => {
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-bold text-amber-400 bg-stone-900 px-2 py-0.5 rounded border border-stone-800">
-                      {bm.code}
-                    </span>
+                    <h4 className="text-sm font-black text-white">
+                      {getMachineDisplayName({ id: bm.machineId, code: bm.code, name: bm.name })}
+                    </h4>
                     <span className="text-lg leading-none">{getMachineIcon(bm.machineId)}</span>
                   </div>
-                  <h4 className="text-xs font-bold text-stone-200 mt-2 line-clamp-1">
-                    {bm.name}
-                  </h4>
                 </div>
                 <div className="mt-2 pt-2 border-t border-stone-800/60 flex items-baseline justify-between">
                   <span className="text-2xs text-stone-400">Ricambi:</span>
@@ -257,15 +248,10 @@ export const MaintenanceManager: React.FC = () => {
                     <div className="flex items-center space-x-2.5">
                       <span className="text-2xl leading-none">{icon}</span>
                       <div>
-                        <div className="flex items-center space-x-2">
-                          <span className="px-2 py-0.5 text-2xs font-mono font-bold bg-stone-800 text-amber-400 rounded border border-stone-700">
-                            {m.code}
-                          </span>
-                          <span className="text-2xs text-stone-400 font-medium">{m.zone}</span>
-                        </div>
-                        <h3 className="text-sm font-black text-white mt-1">
-                          {m.name}
+                        <h3 className="text-base font-black text-white leading-tight">
+                          {getMachineDisplayName(m)}
                         </h3>
+                        <span className="text-2xs text-stone-400 font-medium">{m.zone}</span>
                       </div>
                     </div>
                   </div>
@@ -378,9 +364,6 @@ export const MaintenanceManager: React.FC = () => {
               <Clock className="w-4 h-4 text-amber-400" />
               Registro Completo Interventi
             </h3>
-            <p className="text-2xs text-stone-400 mt-0.5">
-              Elenco cronologico di tutte le manutenzioni e ricambi installati
-            </p>
           </div>
 
           {/* Filtri */}
@@ -393,7 +376,7 @@ export const MaintenanceManager: React.FC = () => {
               <option value="all">Tutti i Distributori</option>
               {machines.map(m => (
                 <option key={m.id} value={m.id}>
-                  {m.code} - {m.name}
+                  {getMachineDisplayName(m)}
                 </option>
               ))}
             </select>
@@ -434,7 +417,7 @@ export const MaintenanceManager: React.FC = () => {
                           </span>
                         )}
                         <span className="text-xs font-bold text-stone-200">
-                          {item.machineName}
+                          {getMachineDisplayName({ id: item.machineId, name: item.machineName })}
                         </span>
                         <span className="text-2xs text-stone-400 font-mono">
                           • {item.date}
@@ -532,13 +515,10 @@ export const MaintenanceManager: React.FC = () => {
                           : 'bg-stone-950/60 border-stone-800 text-stone-400 hover:border-stone-700'
                       }`}
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs">{getMachineIcon(m.id)}</span>
-                        <span className="text-2xs font-mono font-bold">{m.code}</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm">{getMachineIcon(m.id, m.type)}</span>
+                        <span className="text-xs font-bold truncate">{getMachineDisplayName(m)}</span>
                       </div>
-                      <p className="text-2xs mt-1 truncate">
-                        {m.name.replace(/Distributore \d+ - /, '')}
-                      </p>
                     </button>
                   ))}
                 </div>

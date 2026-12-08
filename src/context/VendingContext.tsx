@@ -24,7 +24,7 @@ import {
 } from '../types';
 import { INITIAL_MACHINES, INITIAL_PRODUCTS, INITIAL_RESTOCK_HISTORY, INITIAL_PURCHASES, DEFAULT_FIXED_COSTS, DEFAULT_COFFEE_DOSAGE_PRESETS } from '../data/initialData';
 import { BACKUP_PREVIOUS_SOLUTION } from '../data/savedSolutionBackup';
-import { calculateMachineStatus, consumeSlotFifo, calculateFifoLoadPlan, appendLoadedBatches, getSlotActiveCost, sortSlotsByNumericOrder, compareSlotLabelsNumeric, oggiLocale, costoUnitarioLotto, roundUnitCost } from '../utils/vendingUtils';
+import { calculateMachineStatus, consumeSlotFifo, calculateFifoLoadPlan, appendLoadedBatches, getSlotActiveCost, sortSlotsByNumericOrder, compareSlotLabelsNumeric, oggiLocale, costoUnitarioLotto, roundUnitCost, getMachineDisplayName } from '../utils/vendingUtils';
 import { parseExpiryFromText } from '../utils/expiryUtils';
 import {
   buildMonthlyAggregatedMetrics,
@@ -37,6 +37,7 @@ import { isSupabaseConfigured, saveCustomSupabaseCredentials, getActiveSupabaseU
 import {
   loadAllFromSupabase,
   pushFullDatabaseToSupabase,
+  fetchRemoteCloudUpdatedAt,
   subscribeToRealtimeChanges,
   saveMachineToSupabase,
   deleteMachineFromSupabase,
@@ -228,6 +229,8 @@ interface VendingContextType {
   lastCloudSync: string | null;
   isCloudSyncing: boolean;
   cloudSyncError: string | null;
+  cloudConflict: { remoteUpdatedAt: string; detectedAt: string } | null;
+  resolveCloudConflict: (choice: 'download_cloud' | 'keep_local') => Promise<void>;
   forceCloudSync: () => Promise<{ success: boolean; message: string }>;
   saveSupabaseCredentials: (url: string, anonKey: string) => Promise<{ success: boolean; message: string }>;
   loadFromSupabaseCloud: () => Promise<boolean>;
@@ -2243,7 +2246,7 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     if (usedIn.length > 0) {
       const locationsList = usedIn
-        .map(u => `${u.machineCode} (${u.slotLabel})`)
+        .map(u => `${getMachineDisplayName({ code: u.machineCode, name: u.machineName })} (${u.slotLabel})`)
         .join(', ');
       return {
         success: false,
@@ -3576,6 +3579,7 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [lastCloudSync, setLastCloudSync] = useState<string | null>(null);
   const [isCloudSyncing, setIsCloudSyncing] = useState<boolean>(false);
   const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
+  const [cloudConflict, setCloudConflict] = useState<{ remoteUpdatedAt: string; detectedAt: string } | null>(null);
 
   const isRemoteSyncingRef = useRef(false);
   const initialLoadStartedRef = useRef(false);
@@ -3584,6 +3588,7 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const localRevisionRef = useRef(0);
   const lastSyncedHashRef = useRef<string | null>(null);
   const lastLocalPushAtRef = useRef<number>(0);
+  const lastKnownRemoteUpdatedAtRef = useRef<string | null>(null);
   const syncCooldownTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const latestDataRef = useRef<FullVendingData>({
@@ -3742,6 +3747,8 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
             }, 150);
           }
 
+          lastKnownRemoteUpdatedAtRef.current = syncTime;
+          setCloudConflict(null);
           setLastCloudSync(syncTime);
           setSupabaseStatus('connected');
           setCloudSyncError(null);
@@ -3757,12 +3764,16 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
               setCloudSyncError(pushRes.error || 'Errore inizializzazione Supabase');
               return false;
             }
+            if (pushRes.updatedAt) {
+              lastKnownRemoteUpdatedAtRef.current = pushRes.updatedAt;
+            }
           }
           lastSyncedHashRef.current = JSON.stringify(local);
           hasCompletedInitialCloudSyncRef.current = true;
+          setCloudConflict(null);
           setSupabaseStatus('connected');
           setCloudSyncError(null);
-          setLastCloudSync(new Date().toISOString());
+          setLastCloudSync(lastKnownRemoteUpdatedAtRef.current || new Date().toISOString());
           return true;
         }
       } else {
@@ -3805,16 +3816,18 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const res = await pushFullDatabaseToSupabase(payload);
 
       if (res.success) {
-        const time = new Date().toISOString();
+        const time = res.updatedAt || new Date().toISOString();
         lastSyncedHashRef.current = JSON.stringify(payload);
+        lastKnownRemoteUpdatedAtRef.current = time;
         hasPendingLocalPushRef.current = false;
         hasCompletedInitialCloudSyncRef.current = true;
+        setCloudConflict(null);
         setLastCloudSync(time);
         setSupabaseStatus('connected');
         setCloudSyncError(null);
         return {
           success: true,
-          message: `Dati sincronizzati con successo su Supabase alle ${new Date(time).toLocaleTimeString('it-IT')}`
+          message: `Dati sincronizzati con successo su Supabase alle ${new Date(time).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`
         };
       } else {
         setSupabaseStatus('error');
@@ -3832,6 +3845,17 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setIsCloudSyncing(false);
     }
   }, [machines, products, purchases, restockHistory, maintenances, fixedCosts, trackedSpirals, dosagePresets, activePeriod, monthlyClosures]);
+
+  const resolveCloudConflict = useCallback(async (choice: 'download_cloud' | 'keep_local') => {
+    if (choice === 'download_cloud') {
+      hasPendingLocalPushRef.current = false;
+      setCloudConflict(null);
+      await loadFromSupabaseCloud();
+    } else {
+      setCloudConflict(null);
+      await forceCloudSync();
+    }
+  }, [loadFromSupabaseCloud, forceCloudSync]);
 
   // Salvataggio credenziali Supabase (URL + Anon Key) da interfaccia utente
   const saveSupabaseCredentials = useCallback(async (url: string, anonKey: string): Promise<{ success: boolean; message: string }> => {
@@ -3956,23 +3980,43 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     localRevisionRef.current += 1;
     hasPendingLocalPushRef.current = true;
-    const timer = setTimeout(() => {
-      lastLocalPushAtRef.current = Date.now();
-      pushFullDatabaseToSupabase(payload).then(res => {
+    const timer = setTimeout(async () => {
+      try {
+        // Controllo anti-sovrascrittura: verifica se un altro dispositivo ha salvato una versione più recente sul cloud
+        if (lastKnownRemoteUpdatedAtRef.current) {
+          const remoteCheck = await fetchRemoteCloudUpdatedAt();
+          if (remoteCheck.updatedAt) {
+            const remoteMs = Date.parse(remoteCheck.updatedAt);
+            const knownMs = Date.parse(lastKnownRemoteUpdatedAtRef.current);
+            if (Number.isFinite(remoteMs) && Number.isFinite(knownMs) && remoteMs - knownMs > 3000) {
+              setCloudConflict({
+                remoteUpdatedAt: remoteCheck.updatedAt,
+                detectedAt: new Date().toISOString(),
+              });
+              return;
+            }
+          }
+        }
+
+        lastLocalPushAtRef.current = Date.now();
+        const res = await pushFullDatabaseToSupabase(payload);
         hasPendingLocalPushRef.current = false;
         if (res.success) {
+          const syncTs = res.updatedAt || new Date().toISOString();
           lastSyncedHashRef.current = currentHash;
-          setLastCloudSync(new Date().toISOString());
+          lastKnownRemoteUpdatedAtRef.current = syncTs;
+          setCloudConflict(null);
+          setLastCloudSync(syncTs);
           setSupabaseStatus('connected');
           setCloudSyncError(null);
         } else {
           setSupabaseStatus('error');
           setCloudSyncError(res.error || 'Errore sincronizzazione Supabase');
         }
-      }).catch(err => {
+      } catch (err) {
         hasPendingLocalPushRef.current = false;
         console.warn('[Supabase auto-sync]', err);
-      });
+      }
     }, 900);
 
     return () => clearTimeout(timer);
@@ -4063,6 +4107,8 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         lastCloudSync,
         isCloudSyncing,
         cloudSyncError,
+        cloudConflict,
+        resolveCloudConflict,
         forceCloudSync,
         saveSupabaseCredentials,
         loadFromSupabaseCloud,

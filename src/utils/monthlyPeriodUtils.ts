@@ -9,7 +9,7 @@ import {
   RestockSession,
   VendingMachine,
 } from '../types';
-import { costoUnitarioLotto, oggiLocale } from './vendingUtils';
+import { costoUnitarioLotto, oggiLocale, getMachineDisplayName } from './vendingUtils';
 
 export const ITALIAN_MONTHS = [
   'Gennaio',
@@ -159,7 +159,7 @@ export function buildMonthlyAggregatedMetrics(
     machineSummaryMap.set(m.id, {
       machineId: m.id,
       machineCode: m.code,
-      machineName: m.name,
+      machineName: getMachineDisplayName(m),
       machineType: m.type,
       unitsSold: 0,
       revenue: 0,
@@ -218,7 +218,7 @@ export function buildMonthlyAggregatedMetrics(
   for (const m of machines) {
     for (const slot of m.slots || []) {
       const acc = ensureProdAcc(slot.productId);
-      acc.machineNamesSet.add(m.name);
+      acc.machineNamesSet.add(getMachineDisplayName(m));
       if (slot.label) acc.spiralLabelsSet.add(slot.label);
       acc.closingMachineStock += Math.max(0, slot.currentStock || 0);
     }
@@ -235,7 +235,7 @@ export function buildMonthlyAggregatedMetrics(
     const mSum = machineSummaryMap.get(session.machineId) || {
       machineId: session.machineId,
       machineCode: session.machineCode,
-      machineName: session.machineName,
+      machineName: getMachineDisplayName({ id: session.machineId, code: session.machineCode, name: session.machineName }),
       machineType: (session.coffeeDispenses !== undefined ? 'caffe_calde' : 'snack_bevande') as VendingMachine['type'],
       unitsSold: 0,
       revenue: 0,
@@ -267,11 +267,13 @@ export function buildMonthlyAggregatedMetrics(
       session.coffeeDispenses !== undefined &&
       (!session.items || session.items.every(it => (it.unitsSold || 0) === 0));
 
+    const sessionMachineDisplay = getMachineDisplayName({ id: session.machineId, code: session.machineCode, name: session.machineName });
+
     if (isCoffeeOnlySession && (session.coffeeDispenses || 0) > 0) {
       const coffeeKey = `coffee-dispenses-${session.machineId}`;
-      const cAcc = ensureProdAcc(coffeeKey, `Erogazioni ${session.machineName}`);
+      const cAcc = ensureProdAcc(coffeeKey, `Erogazioni ${sessionMachineDisplay}`);
       cAcc.category = 'caffe_calde';
-      cAcc.machineNamesSet.add(session.machineName);
+      cAcc.machineNamesSet.add(sessionMachineDisplay);
       cAcc.unitsSold += session.coffeeDispenses || 0;
       cAcc.revenue = Number((cAcc.revenue + (session.totalRevenue || 0)).toFixed(2));
       cAcc.cost = Number((cAcc.cost + (session.totalCost || 0)).toFixed(2));
@@ -280,7 +282,7 @@ export function buildMonthlyAggregatedMetrics(
 
     for (const item of session.items || []) {
       const acc = ensureProdAcc(item.productId, item.productName);
-      acc.machineNamesSet.add(session.machineName);
+      acc.machineNamesSet.add(sessionMachineDisplay);
       if (item.slotLabel) acc.spiralLabelsSet.add(item.slotLabel);
       acc.unitsSold += item.unitsSold || 0;
       acc.unitsRemoved += item.unitsRemoved || 0;
@@ -377,7 +379,7 @@ export function exportMonthlyClosureCSV(report: MonthlyClosureReport): void {
     'Distributore;Codice;Pezzi Venduti;Incasso (€);Costo FIFO (€);Utile (€);Scorta Finale',
     ...report.machineSummaries.map(m =>
       [
-        esc(m.machineName),
+        esc(getMachineDisplayName({ id: m.machineId, code: m.machineCode, name: m.machineName })),
         esc(m.machineCode),
         m.unitsSold,
         numIt(m.revenue),
@@ -392,7 +394,7 @@ export function exportMonthlyClosureCSV(report: MonthlyClosureReport): void {
     ...report.productSummaries.map(p =>
       [
         esc(p.productName),
-        esc(p.machineNames.join(', ')),
+        esc(Array.from(new Set(p.machineNames.map(mn => getMachineDisplayName({ name: mn })))).join(', ')),
         esc(p.spiralLabels.join(', ')),
         p.unitsSold,
         p.unitsRemoved,

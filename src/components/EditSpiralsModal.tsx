@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useVending } from '../context/VendingContext';
 import { VendingMachine, Product, SpiralConfigUpdate } from '../types';
-import { formatEuro, compareSlotLabelsNumeric } from '../utils/vendingUtils';
+import { formatEuro, compareSlotLabelsNumeric, getMachineDisplayName } from '../utils/vendingUtils';
 import { SmartNumberInput } from './common/SmartNumberInput';
 import { ConfirmUnsavedModal } from './common/ConfirmUnsavedModal';
 
@@ -482,7 +482,7 @@ export const EditSpiralsModal: React.FC<EditSpiralsModalProps> = ({
 
     setIsSaved(true);
     setStatusMessage({
-      text: `Configurazione ${termPluralLower} salvata con successo per ${machine.name}!`,
+      text: `Configurazione ${termPluralLower} salvata con successo per ${getMachineDisplayName(machine)}!`,
       type: 'success'
     });
     setTimeout(() => {
@@ -516,12 +516,12 @@ export const EditSpiralsModal: React.FC<EditSpiralsModalProps> = ({
                 <h2 className="text-sm sm:text-lg font-bold text-stone-900 leading-snug">
                   Configurazione {termPlural}, Prodotti & Capienza
                 </h2>
-                <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-stone-900 text-white shrink-0">
-                  {machine.code}
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded bg-stone-900 text-amber-400 shrink-0">
+                  {getMachineDisplayName(machine)}
                 </span>
               </div>
               <p className="text-2xs sm:text-xs text-stone-500 truncate">
-                {machine.name} • {machine.address}
+                Distributore {getMachineDisplayName(machine)} • {machine.address}
               </p>
             </div>
           </div>
@@ -971,7 +971,7 @@ export const EditSpiralsModal: React.FC<EditSpiralsModalProps> = ({
       <ConfirmUnsavedModal
         isOpen={showUnsavedConfirm}
         title={`Modifiche a ${termPlural} non salvate!`}
-        message={`Hai apportato delle modifiche alla configurazione dei ${termPluralLower} di "${machine.name}" che non sono state ancora registrate. Se esci adesso, perderai tutti i nuovi valori inseriti.`}
+        message={`Hai apportato delle modifiche alla configurazione dei ${termPluralLower} di "${getMachineDisplayName(machine)}" che non sono state ancora registrate. Se esci adesso, perderai tutti i nuovi valori inseriti.`}
         confirmText="Esci e scarta modifiche"
         cancelText="Continua a modificare"
         onConfirmLeave={() => {

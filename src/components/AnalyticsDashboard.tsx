@@ -25,7 +25,7 @@ import {
   Legend,
 } from 'recharts';
 import { useVending } from '../context/VendingContext';
-import { formatEuro, formatPercent, CATEGORY_META } from '../utils/vendingUtils';
+import { formatEuro, formatPercent, CATEGORY_META, getMachineDisplayName } from '../utils/vendingUtils';
 import {
   ITALIAN_MONTHS,
   buildPeriodId,
@@ -429,8 +429,8 @@ export const AnalyticsDashboard: React.FC = () => {
       const units = machineSessions.reduce((sum, s) => sum + s.totalSold, 0);
 
       return {
-        name: m.code,
-        fullName: m.name,
+        name: getMachineDisplayName(m),
+        fullName: getMachineDisplayName(m),
         revenue,
         cost,
         profit,

@@ -34,7 +34,9 @@ import {
   Undo2,
   RotateCcw,
   ShieldCheck,
-  Receipt
+  Receipt,
+  ShoppingBag,
+  Award
 } from 'lucide-react';
 import { useVending } from '../context/VendingContext';
 import { InteractiveDatePicker } from './common/InteractiveDatePicker';
@@ -46,12 +48,18 @@ import { ConfirmUnsavedModal } from './common/ConfirmUnsavedModal';
 import { WarehouseConfirmModal } from './common/WarehouseConfirmModal';
 import { EditBatchModal } from './common/EditBatchModal';
 import { MultiProductInvoiceModal } from './common/MultiProductInvoiceModal';
+import { ReorderShoppingList } from './ReorderShoppingList';
+import { BestPricesView } from './BestPricesView';
+import { PurchasesManager } from './PurchasesManager';
+
+export type WarehouseSubTab = 'stock' | 'reorder' | 'best_prices' | 'purchases';
 
 interface WarehouseStockViewProps {
   onNavigateToPurchases?: () => void;
+  initialSubTab?: WarehouseSubTab;
 }
 
-export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNavigateToPurchases }) => {
+export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNavigateToPurchases, initialSubTab = 'stock' }) => {
   const { 
     products, 
     purchases, 
@@ -101,6 +109,7 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
     return () => clearTimeout(timer);
   }, [warehouseToast]);
 
+  const [warehouseSubTab, setWarehouseSubTab] = useState<WarehouseSubTab>(initialSubTab);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [stockStatusFilter, setStockStatusFilter] = useState<'all' | 'critical' | 'low' | 'good'>('all');
@@ -109,6 +118,10 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
   const [expandedLotti, setExpandedLotti] = useState<Record<string, boolean>>({});
   const [isDosageModalOpen, setIsDosageModalOpen] = useState(false);
   const [isMultiInvoiceOpen, setIsMultiInvoiceOpen] = useState(false);
+
+  useEffect(() => {
+    setWarehouseSubTab(initialSubTab);
+  }, [initialSubTab]);
 
   const existingSuppliers = useMemo(() => {
     const s = new Set<string>();
@@ -543,6 +556,78 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
 
   return (
     <div className="space-y-6">
+      {/* Barra Navigazione Interna Magazzino Unificato */}
+      <div className="bg-white rounded-2xl border border-stone-200 p-1.5 shadow-2xs flex items-center gap-1 overflow-x-auto">
+        <button
+          type="button"
+          onClick={() => setWarehouseSubTab('stock')}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+            warehouseSubTab === 'stock'
+              ? 'bg-stone-900 text-white shadow-xs'
+              : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+          }`}
+        >
+          <Warehouse className="w-3.5 h-3.5 shrink-0" />
+          <span>Scorte Magazzino</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setWarehouseSubTab('reorder')}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+            warehouseSubTab === 'reorder'
+              ? 'bg-emerald-700 text-white shadow-xs'
+              : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+          }`}
+        >
+          <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+          <span>Lista Spesa &amp; Riordino</span>
+          {lowStockProductsCount > 0 && (
+            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-black leading-none ${
+              warehouseSubTab === 'reorder'
+                ? 'bg-white/20 text-white'
+                : 'bg-amber-100 text-amber-800 border border-amber-300'
+            }`}>
+              {lowStockProductsCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setWarehouseSubTab('best_prices')}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+            warehouseSubTab === 'best_prices'
+              ? 'bg-emerald-700 text-white shadow-xs'
+              : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+          }`}
+        >
+          <Award className="w-3.5 h-3.5 shrink-0" />
+          <span>Migliori Prezzi</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setWarehouseSubTab('purchases')}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+            warehouseSubTab === 'purchases'
+              ? 'bg-stone-900 text-white shadow-xs'
+              : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+          }`}
+        >
+          <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
+          <span>Fatture &amp; Lotti</span>
+        </button>
+      </div>
+
+      {warehouseSubTab === 'reorder' ? (
+        <ReorderShoppingList />
+      ) : warehouseSubTab === 'best_prices' ? (
+        <BestPricesView />
+      ) : warehouseSubTab === 'purchases' ? (
+        <PurchasesManager />
+      ) : (
+        <>
       {/* Top Header Card con pulsanti primari */}
       <div className="bg-white rounded-2xl border border-stone-200 p-5 sm:p-6 shadow-2xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -550,18 +635,13 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
             <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-700 flex items-center justify-center font-bold shrink-0 mt-0.5">
               <Warehouse className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h1 className="text-xl font-bold text-stone-900 tracking-tight">
-                  Scorte Magazzino & Gestione Prodotti
-                </h1>
-                <span className="text-3xs font-mono font-bold px-2 py-0.5 bg-stone-100 text-stone-600 rounded-full border border-stone-200">
-                  {products.length} articoli
-                </span>
-              </div>
-              <p className="text-xs text-stone-500 mt-1 max-w-2xl">
-                Controlla la merce disponibile in deposito centrale, registra nuovi carichi da fornitore con tracciamento lotti e definisci anagrafica e prezzi di vendita.
-              </p>
+            <div className="flex items-center space-x-2">
+              <h1 className="text-xl font-bold text-stone-900 tracking-tight">
+                Scorte Magazzino & Gestione Prodotti
+              </h1>
+              <span className="text-3xs font-mono font-bold px-2 py-0.5 bg-stone-100 text-stone-600 rounded-full border border-stone-200">
+                {products.length} articoli
+              </span>
             </div>
           </div>
 
@@ -613,16 +693,20 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
               </button>
             )}
 
-            {onNavigateToPurchases && (
-              <button
-                type="button"
-                onClick={onNavigateToPurchases}
-                className="inline-flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl transition-colors border border-stone-200 cursor-pointer"
-              >
-                <ShoppingCart className="w-3.5 h-3.5 text-stone-600" />
-                <span>Fatture & Lotti</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (onNavigateToPurchases) {
+                  setWarehouseSubTab('purchases');
+                } else {
+                  setWarehouseSubTab('purchases');
+                }
+              }}
+              className="inline-flex items-center space-x-1.5 px-3 py-2 text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl transition-colors border border-stone-200 cursor-pointer"
+            >
+              <ShoppingCart className="w-3.5 h-3.5 text-stone-600" />
+              <span>Fatture & Lotti</span>
+            </button>
           </div>
         </div>
 
@@ -1158,6 +1242,8 @@ export const WarehouseStockView: React.FC<WarehouseStockViewProps> = ({ onNaviga
               </p>
             </div>
           )}
+        </>
+      )}
         </>
       )}
 

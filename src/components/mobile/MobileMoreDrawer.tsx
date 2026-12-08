@@ -109,6 +109,14 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
       iconBg: 'bg-purple-500/15',
       iconColor: 'text-purple-300',
     },
+    {
+      id: 'purchases',
+      title: 'Acquisti & Fatture',
+      subtitle: 'Fatture fornitori, lotti con IVA e multi-prodotto',
+      icon: ShoppingCart,
+      iconBg: 'bg-cyan-500/15',
+      iconColor: 'text-cyan-300',
+    },
   ];
 
   const finanzaItems: DrawerMenuItem[] = [
@@ -130,6 +138,14 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
       iconColor: 'text-violet-300',
     },
     {
+      id: 'products',
+      title: 'Prezzi, Prodotti & Margini',
+      subtitle: 'Listino vendita, margini bassi, simulatore e migliori prezzi',
+      icon: Tag,
+      iconBg: 'bg-rose-500/15',
+      iconColor: 'text-rose-300',
+    },
+    {
       id: 'analytics',
       title: 'Statistiche & Grafici',
       subtitle: 'Scelta mese, confronto 12 mesi e bestseller',
@@ -144,25 +160,6 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
       icon: Wallet,
       iconBg: 'bg-emerald-500/15',
       iconColor: 'text-emerald-400',
-    },
-  ];
-
-  const catalogoItems: DrawerMenuItem[] = [
-    {
-      id: 'purchases',
-      title: 'Acquisti & Fatture',
-      subtitle: 'Fatture fornitori, lotti con IVA e multi-prodotto',
-      icon: ShoppingCart,
-      iconBg: 'bg-cyan-500/15',
-      iconColor: 'text-cyan-300',
-    },
-    {
-      id: 'products',
-      title: 'Listino & Prodotti',
-      subtitle: 'Prezzi di vendita, categorie e soglie scorta',
-      icon: Tag,
-      iconBg: 'bg-rose-500/15',
-      iconColor: 'text-rose-300',
     },
   ];
 
@@ -260,7 +257,6 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
         <div className="overflow-y-auto px-4 py-4 space-y-5 safe-area-bottom">
           {renderSection('Controllo & Operatività', operativitaItems)}
           {renderSection('Finanza & Report', finanzaItems)}
-          {renderSection('Fornitori & Catalogo', catalogoItems)}
 
           {/* Backup & Dati */}
           <div className="space-y-2">

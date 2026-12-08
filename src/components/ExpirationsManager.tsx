@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { useVending } from '../context/VendingContext';
 import { getBatchExpiryInfo, getExpirySummary } from '../utils/expiryUtils';
-import { formatEuro } from '../utils/vendingUtils';
+import { formatEuro, getMachineDisplayName } from '../utils/vendingUtils';
 
 interface ExpirationsManagerProps {
   onNavigateToPurchases?: () => void;
@@ -558,7 +558,7 @@ export const ExpirationsManager: React.FC<ExpirationsManagerProps> = ({ onNaviga
                             key={`${loc.machineId}-${loc.slotId}`}
                             className="inline-flex items-center px-2 py-0.5 rounded-md text-3xs font-mono font-bold bg-stone-950/80 text-amber-200 border border-amber-500/40"
                           >
-                            {loc.machineCode} ({loc.machineName}) • {loc.slotLabel}: {loc.units} pz
+                            {getMachineDisplayName({ id: loc.machineId, code: loc.machineCode, name: loc.machineName })} • {loc.slotLabel}: {loc.units} pz
                           </span>
                         ))}
                       </div>

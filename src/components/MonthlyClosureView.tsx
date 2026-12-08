@@ -37,7 +37,7 @@ import {
   getSessionsForPeriod,
   ITALIAN_MONTHS,
 } from '../utils/monthlyPeriodUtils';
-import { formatEuro, sortSlotsByNumericOrder, getSlotActiveCost } from '../utils/vendingUtils';
+import { formatEuro, sortSlotsByNumericOrder, getSlotActiveCost, getMachineDisplayName } from '../utils/vendingUtils';
 import { SmartNumberInput } from './common/SmartNumberInput';
 
 type ViewSection = 'current' | 'archive';
@@ -495,7 +495,9 @@ export const MonthlyClosureView: React.FC = () => {
                           </span>
                         )}
                         {item.machineNames.length > 0 && (
-                          <span>{item.machineNames.join(' · ')}</span>
+                          <span>
+                            {Array.from(new Set(item.machineNames.map(mn => getMachineDisplayName({ name: mn })))).join(' · ')}
+                          </span>
                         )}
                       </div>
                     </td>
@@ -592,9 +594,6 @@ export const MonthlyClosureView: React.FC = () => {
                   Mese Aperto: {activePeriod.label}
                 </span>
               </div>
-              <p className="text-xs text-stone-500 mt-1 max-w-2xl">
-                Tutte le cariche fatte in Carica Rapida confluiscono in <strong>{activePeriod.label}</strong> finché non esegui la chiusura (anche se la fai nei primi giorni del mese successivo).
-              </p>
             </div>
           </div>
 
@@ -798,9 +797,8 @@ export const MonthlyClosureView: React.FC = () => {
             {liveCurrentMetrics.machineSummaries.map(ms => (
               <div key={ms.machineId} className="bg-white rounded-2xl border border-stone-200 p-4 shadow-2xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-stone-900 text-sm">{ms.machineName}</span>
-                  <span className="font-mono text-2xs font-bold text-stone-500 bg-stone-100 px-2 py-0.5 rounded">
-                    {ms.machineCode}
+                  <span className="font-bold text-stone-900 text-sm">
+                    {getMachineDisplayName({ id: ms.machineId, code: ms.machineCode, name: ms.machineName })}
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-stone-100 text-xs">
@@ -876,7 +874,7 @@ export const MonthlyClosureView: React.FC = () => {
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-xs sm:text-sm truncate">{m.name}</span>
+                      <span className="font-bold text-xs sm:text-sm truncate">{getMachineDisplayName(m)}</span>
                       {isVerified ? (
                         <span className="inline-flex items-center gap-1 text-3xs font-bold px-2 py-0.5 rounded bg-emerald-600 text-white shrink-0">
                           <Check className="w-3 h-3" />
@@ -909,13 +907,8 @@ export const MonthlyClosureView: React.FC = () => {
               <div className="px-4 sm:px-5 py-3.5 border-b border-stone-200 bg-stone-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm sm:text-base font-extrabold text-stone-950">
-                    {activeWizardMachine.name} ({activeWizardMachine.code})
+                    {getMachineDisplayName(activeWizardMachine)}
                   </h3>
-                  <p className="text-2xs text-stone-500">
-                    {activeWizardMachine.type === 'caffe_calde'
-                      ? 'Inserisci la lettura attuale del contatore battute per chiudere il mese del caffè.'
-                      : 'Inserisci quanti pezzi trovi dentro: la differenza rispetto agli attesi viene registrata come venduta.'}
-                  </p>
                 </div>
 
                 {activeWizardMachine.type !== 'caffe_calde' && (
@@ -1267,7 +1260,7 @@ export const MonthlyClosureView: React.FC = () => {
                   <span>
                     {verifiedMachineIds[activeWizardMachine.id]
                       ? 'Confermato · Vai al prossimo'
-                      : `Segna "${activeWizardMachine.name}" Verificato`}
+                      : `Segna "${getMachineDisplayName(activeWizardMachine)}" Verificato`}
                   </span>
                 </button>
               </div>
@@ -1507,9 +1500,8 @@ export const MonthlyClosureView: React.FC = () => {
                     {selectedClosure.machineSummaries.map(ms => (
                       <div key={ms.machineId} className="bg-white rounded-2xl border border-stone-200 p-4 shadow-2xs">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-stone-900 text-sm">{ms.machineName}</span>
-                          <span className="font-mono text-2xs font-bold text-stone-500 bg-stone-100 px-2 py-0.5 rounded">
-                            {ms.machineCode}
+                          <span className="font-bold text-stone-900 text-sm">
+                            {getMachineDisplayName({ id: ms.machineId, code: ms.machineCode, name: ms.machineName })}
                           </span>
                         </div>
                         <div className="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-stone-100 text-xs">
