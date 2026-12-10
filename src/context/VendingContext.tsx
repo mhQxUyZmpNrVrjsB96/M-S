@@ -20,7 +20,10 @@ import {
   SaveCheckpoint,
   AccountingPeriod,
   MonthlyClosureReport,
-  MonthEndMachineClosingInput
+  MonthEndMachineClosingInput,
+  TimeClockOperator,
+  ActiveTimeClockSession,
+  TimeClockEntry
 } from '../types';
 import { INITIAL_MACHINES, INITIAL_PRODUCTS, INITIAL_RESTOCK_HISTORY, INITIAL_PURCHASES, DEFAULT_FIXED_COSTS, DEFAULT_COFFEE_DOSAGE_PRESETS } from '../data/initialData';
 import { BACKUP_PREVIOUS_SOLUTION } from '../data/savedSolutionBackup';
@@ -247,6 +250,29 @@ interface VendingContextType {
     nextMonth?: number;
   }) => MonthlyClosureReport;
   reopenLastClosedMonth: () => { success: boolean; message: string };
+  // Timbrature & Ore Negozio (Sara / Mattia / Insieme)
+  timeClockEntries: TimeClockEntry[];
+  activeTimeClock: ActiveTimeClockSession | null;
+  clockIn: (operator: TimeClockOperator, notes?: string) => void;
+  clockOut: (notes?: string) => TimeClockEntry | null;
+  cancelActiveClock: () => void;
+  updateActiveClockNotes: (notes: string) => void;
+  addManualTimeClockEntry: (params: {
+    operator: TimeClockOperator;
+    startTime: string;
+    endTime: string;
+    notes?: string;
+  }) => TimeClockEntry | null;
+  updateTimeClockEntry: (
+    id: string,
+    updates: {
+      operator?: TimeClockOperator;
+      startTime?: string;
+      endTime?: string;
+      notes?: string;
+    }
+  ) => void;
+  deleteTimeClockEntry: (id: string) => void;
 }
 
 const STORAGE_KEYS = {
@@ -260,6 +286,8 @@ const STORAGE_KEYS = {
   DOSAGE_PRESETS: 'vending_dosage_presets_v1',
   ACTIVE_PERIOD: 'vending_active_accounting_period_v1',
   MONTHLY_CLOSURES: 'vending_monthly_closures_v1',
+  TIME_CLOCK_ENTRIES: 'vending_time_clock_entries_v1',
+  ACTIVE_TIME_CLOCK: 'vending_active_time_clock_v1',
   LAST_BACKUP: 'vending_last_manual_backup_json',
   LAST_RESTOCK_AUTOSAVE: 'vending_last_restock_autosave_v1',
   CHECKPOINTS: 'vending_saved_checkpoints_v1',
@@ -482,6 +510,35 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       console.error('Error loading monthly closures', e);
     }
     return [];
+  });
+
+  // Timbrature & Ore Negozio (Sara / Mattia / Insieme)
+  const [timeClockEntries, setTimeClockEntries] = useState<TimeClockEntry[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.TIME_CLOCK_ENTRIES);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (e) {
+      console.error('Error loading time clock entries', e);
+    }
+    return [];
+  });
+
+  const [activeTimeClock, setActiveTimeClock] = useState<ActiveTimeClockSession | null>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.ACTIVE_TIME_CLOCK);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed.startTime === 'string' && typeof parsed.operator === 'string') {
+          return parsed;
+        }
+      }
+    } catch (e) {
+      console.error('Error loading active time clock', e);
+    }
+    return null;
   });
 
   const [activeModalMachineId, setActiveModalMachineId] = useState<string | null>(null);
@@ -926,6 +983,22 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     safeSetItem(STORAGE_KEYS.MONTHLY_CLOSURES, JSON.stringify(monthlyClosures));
   }, [monthlyClosures, safeSetItem]);
+
+  useEffect(() => {
+    safeSetItem(STORAGE_KEYS.TIME_CLOCK_ENTRIES, JSON.stringify(timeClockEntries));
+  }, [timeClockEntries, safeSetItem]);
+
+  useEffect(() => {
+    if (activeTimeClock) {
+      safeSetItem(STORAGE_KEYS.ACTIVE_TIME_CLOCK, JSON.stringify(activeTimeClock));
+    } else {
+      try {
+        localStorage.removeItem(STORAGE_KEYS.ACTIVE_TIME_CLOCK);
+      } catch {
+        // ignore
+      }
+    }
+  }, [activeTimeClock, safeSetItem]);
 
   // Tracciamento automatico e persistente di ogni singola spirale (attiva o chiusa)
   useEffect(() => {
@@ -3182,6 +3255,8 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         dosagePresets,
         activePeriod,
         monthlyClosures,
+        timeClockEntries,
+        activeTimeClock,
       };
 
       safeSetItem(STORAGE_KEYS.LAST_BACKUP, JSON.stringify({
@@ -3243,6 +3318,16 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (Array.isArray(data.monthlyClosures)) {
         setMonthlyClosures(data.monthlyClosures);
         safeSetItem(STORAGE_KEYS.MONTHLY_CLOSURES, JSON.stringify(data.monthlyClosures));
+      }
+      if (Array.isArray(data.timeClockEntries)) {
+        setTimeClockEntries(data.timeClockEntries);
+        safeSetItem(STORAGE_KEYS.TIME_CLOCK_ENTRIES, JSON.stringify(data.timeClockEntries));
+      }
+      if (data.activeTimeClock && typeof data.activeTimeClock.startTime === 'string') {
+        setActiveTimeClock(data.activeTimeClock);
+        safeSetItem(STORAGE_KEYS.ACTIVE_TIME_CLOCK, JSON.stringify(data.activeTimeClock));
+      } else if (data.activeTimeClock === null) {
+        setActiveTimeClock(null);
       }
 
       safeSetItem(STORAGE_KEYS.MACHINES, JSON.stringify(restoredMachines));
@@ -3377,6 +3462,7 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         safeSetItem(STORAGE_KEYS.FIXED_COSTS, JSON.stringify(fixedCosts)),
         safeSetItem(STORAGE_KEYS.TRACKED_SPIRALS, JSON.stringify(trackedSpirals)),
         safeSetItem(STORAGE_KEYS.DOSAGE_PRESETS, JSON.stringify(dosagePresets)),
+        safeSetItem(STORAGE_KEYS.TIME_CLOCK_ENTRIES, JSON.stringify(timeClockEntries)),
         safeSetItem(STORAGE_KEYS.LAST_SAVE_TIME, timestamp),
       ];
 
@@ -3570,6 +3656,159 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [monthlyClosures, checkpoints, restoreCheckpoint, safeSetItem]);
 
   // -------------------------------------------------------------
+  // Gestione Timbrature & Ore Negozio (Sara / Mattia / Insieme)
+  // -------------------------------------------------------------
+  const clockIn = useCallback((operator: TimeClockOperator, notes?: string) => {
+    const nowIso = new Date().toISOString();
+    const session: ActiveTimeClockSession = {
+      id: `clock-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      operator,
+      startTime: nowIso,
+      notes: notes?.trim() || undefined,
+    };
+    setActiveTimeClock(session);
+    safeSetItem(STORAGE_KEYS.ACTIVE_TIME_CLOCK, JSON.stringify(session));
+  }, [safeSetItem]);
+
+  const clockOut = useCallback((notes?: string): TimeClockEntry | null => {
+    if (!activeTimeClock) return null;
+    const endIso = new Date().toISOString();
+    const startMs = new Date(activeTimeClock.startTime).getTime();
+    const endMs = new Date(endIso).getTime();
+    const diffMs = Math.max(0, endMs - startMs);
+    // Quando timbriamo insieme (es. 2 ore), conta 2 ore effettive (end - start)
+    const durationMinutes = Math.max(1, Math.round(diffMs / 60000));
+    const finalNotes = (notes !== undefined ? notes : activeTimeClock.notes)?.trim() || undefined;
+
+    const newEntry: TimeClockEntry = {
+      id: `tc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      operator: activeTimeClock.operator,
+      startTime: activeTimeClock.startTime,
+      endTime: endIso,
+      durationMinutes,
+      notes: finalNotes,
+      createdAt: endIso,
+    };
+
+    setTimeClockEntries(prev => {
+      const updated = [newEntry, ...prev].sort(
+        (a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime()
+      );
+      safeSetItem(STORAGE_KEYS.TIME_CLOCK_ENTRIES, JSON.stringify(updated));
+      return updated;
+    });
+    setActiveTimeClock(null);
+    try {
+      localStorage.removeItem(STORAGE_KEYS.ACTIVE_TIME_CLOCK);
+    } catch {
+      // ignore
+    }
+    return newEntry;
+  }, [activeTimeClock, safeSetItem]);
+
+  const cancelActiveClock = useCallback(() => {
+    setActiveTimeClock(null);
+    try {
+      localStorage.removeItem(STORAGE_KEYS.ACTIVE_TIME_CLOCK);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const updateActiveClockNotes = useCallback((notes: string) => {
+    setActiveTimeClock(prev => {
+      if (!prev) return null;
+      const updated: ActiveTimeClockSession = { ...prev, notes: notes || undefined };
+      safeSetItem(STORAGE_KEYS.ACTIVE_TIME_CLOCK, JSON.stringify(updated));
+      return updated;
+    });
+  }, [safeSetItem]);
+
+  const addManualTimeClockEntry = useCallback(
+    (params: {
+      operator: TimeClockOperator;
+      startTime: string;
+      endTime: string;
+      notes?: string;
+    }): TimeClockEntry | null => {
+      const startMs = new Date(params.startTime).getTime();
+      const endMs = new Date(params.endTime).getTime();
+      if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) {
+        return null;
+      }
+      const durationMinutes = Math.max(1, Math.round((endMs - startMs) / 60000));
+      const newEntry: TimeClockEntry = {
+        id: `tc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        operator: params.operator,
+        startTime: new Date(startMs).toISOString(),
+        endTime: new Date(endMs).toISOString(),
+        durationMinutes,
+        notes: params.notes?.trim() || undefined,
+        createdAt: new Date().toISOString(),
+      };
+      setTimeClockEntries(prev => {
+        const updated = [newEntry, ...prev].sort(
+          (a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime()
+        );
+        safeSetItem(STORAGE_KEYS.TIME_CLOCK_ENTRIES, JSON.stringify(updated));
+        return updated;
+      });
+      return newEntry;
+    },
+    [safeSetItem]
+  );
+
+  const updateTimeClockEntry = useCallback(
+    (
+      id: string,
+      updates: {
+        operator?: TimeClockOperator;
+        startTime?: string;
+        endTime?: string;
+        notes?: string;
+      }
+    ) => {
+      setTimeClockEntries(prev => {
+        const updated = prev
+          .map(entry => {
+            if (entry.id !== id) return entry;
+            const nextStart = updates.startTime ?? entry.startTime;
+            const nextEnd = updates.endTime ?? entry.endTime;
+            const startMs = new Date(nextStart).getTime();
+            const endMs = new Date(nextEnd).getTime();
+            if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) {
+              return entry;
+            }
+            const durationMinutes = Math.max(1, Math.round((endMs - startMs) / 60000));
+            return {
+              ...entry,
+              operator: updates.operator ?? entry.operator,
+              startTime: new Date(startMs).toISOString(),
+              endTime: new Date(endMs).toISOString(),
+              durationMinutes,
+              notes: updates.notes !== undefined ? updates.notes.trim() || undefined : entry.notes,
+            };
+          })
+          .sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime());
+        safeSetItem(STORAGE_KEYS.TIME_CLOCK_ENTRIES, JSON.stringify(updated));
+        return updated;
+      });
+    },
+    [safeSetItem]
+  );
+
+  const deleteTimeClockEntry = useCallback(
+    (id: string) => {
+      setTimeClockEntries(prev => {
+        const updated = prev.filter(e => e.id !== id);
+        safeSetItem(STORAGE_KEYS.TIME_CLOCK_ENTRIES, JSON.stringify(updated));
+        return updated;
+      });
+    },
+    [safeSetItem]
+  );
+
+  // -------------------------------------------------------------
   // Integrazione Supabase Cloud (Multi-device PC, Tablet, Smartphone)
   // -------------------------------------------------------------
   const [supabaseStatus, setSupabaseStatus] = useState<'unconfigured' | 'connecting' | 'connected' | 'error' | 'offline'>(() => {
@@ -3602,6 +3841,8 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     dosagePresets,
     activePeriod,
     monthlyClosures,
+    timeClockEntries,
+    activeTimeClock,
   });
   latestDataRef.current = {
     machines,
@@ -3614,6 +3855,8 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     dosagePresets,
     activePeriod,
     monthlyClosures,
+    timeClockEntries,
+    activeTimeClock,
   };
 
   // Caricamento completo da Supabase (con sincronizzazione, sanificazione e protezione anti-sovrascrittura)
@@ -3676,20 +3919,31 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const remoteMonthlyClosures = Array.isArray(d.monthlyClosures)
           ? d.monthlyClosures
           : local.monthlyClosures || [];
+        const remoteTimeClockEntries = Array.isArray(d.timeClockEntries)
+          ? d.timeClockEntries
+          : local.timeClockEntries || [];
+        const remoteActiveTimeClock =
+          d.activeTimeClock !== undefined
+            ? d.activeTimeClock
+            : local.activeTimeClock ?? null;
 
         const hasRemoteData =
           remoteTotalSlots > 0 ||
           remoteProducts.length > 0 ||
           remotePurchases.length > 0 ||
           remoteHistory.length > 0 ||
-          remoteMaintenances.length > 0;
+          remoteMaintenances.length > 0 ||
+          remoteTimeClockEntries.length > 0 ||
+          Boolean(remoteActiveTimeClock);
 
         const hasLocalData =
           localTotalSlots > 0 ||
           local.products.length > 0 ||
           local.purchases.length > 0 ||
           local.restockHistory.length > 0 ||
-          local.maintenances.length > 0;
+          local.maintenances.length > 0 ||
+          (local.timeClockEntries?.length || 0) > 0 ||
+          Boolean(local.activeTimeClock);
 
         // Protezione: se al primo avvio locale ci sono dati reali e il cloud ha solo gusci vuoti, invia i dati locali al cloud
         const shouldMigrateLocalToCloud = !hasRemoteData && hasLocalData;
@@ -3706,6 +3960,8 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
             dosagePresets: remoteDosagePresets,
             activePeriod: remoteActivePeriod,
             monthlyClosures: remoteMonthlyClosures,
+            timeClockEntries: remoteTimeClockEntries,
+            activeTimeClock: remoteActiveTimeClock,
           };
 
           const remoteHash = JSON.stringify(appliedPayload);
@@ -3729,6 +3985,8 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
               safeSetItem(STORAGE_KEYS.ACTIVE_PERIOD, JSON.stringify(remoteActivePeriod));
             }
             setMonthlyClosures(remoteMonthlyClosures);
+            setTimeClockEntries(remoteTimeClockEntries);
+            setActiveTimeClock(remoteActiveTimeClock);
 
             safeSetItem(STORAGE_KEYS.MACHINES, JSON.stringify(remoteMachines));
             safeSetItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(remoteProducts));
@@ -3739,6 +3997,16 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
             safeSetItem(STORAGE_KEYS.TRACKED_SPIRALS, JSON.stringify(remoteTrackedSpirals));
             safeSetItem(STORAGE_KEYS.DOSAGE_PRESETS, JSON.stringify(remoteDosagePresets));
             safeSetItem(STORAGE_KEYS.MONTHLY_CLOSURES, JSON.stringify(remoteMonthlyClosures));
+            safeSetItem(STORAGE_KEYS.TIME_CLOCK_ENTRIES, JSON.stringify(remoteTimeClockEntries));
+            if (remoteActiveTimeClock) {
+              safeSetItem(STORAGE_KEYS.ACTIVE_TIME_CLOCK, JSON.stringify(remoteActiveTimeClock));
+            } else {
+              try {
+                localStorage.removeItem(STORAGE_KEYS.ACTIVE_TIME_CLOCK);
+              } catch {
+                // ignore
+              }
+            }
 
             armedCooldown = true;
             syncCooldownTimerRef.current = setTimeout(() => {
@@ -3811,6 +4079,8 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         dosagePresets,
         activePeriod,
         monthlyClosures,
+        timeClockEntries,
+        activeTimeClock,
       };
       lastLocalPushAtRef.current = Date.now();
       const res = await pushFullDatabaseToSupabase(payload);
@@ -3844,7 +4114,7 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } finally {
       setIsCloudSyncing(false);
     }
-  }, [machines, products, purchases, restockHistory, maintenances, fixedCosts, trackedSpirals, dosagePresets, activePeriod, monthlyClosures]);
+  }, [machines, products, purchases, restockHistory, maintenances, fixedCosts, trackedSpirals, dosagePresets, activePeriod, monthlyClosures, timeClockEntries, activeTimeClock]);
 
   const resolveCloudConflict = useCallback(async (choice: 'download_cloud' | 'keep_local') => {
     if (choice === 'download_cloud') {
@@ -3964,6 +4234,8 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       dosagePresets,
       activePeriod,
       monthlyClosures,
+      timeClockEntries,
+      activeTimeClock,
     };
     const currentHash = JSON.stringify(payload);
     if (lastSyncedHashRef.current === currentHash) {
@@ -4020,7 +4292,7 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }, 900);
 
     return () => clearTimeout(timer);
-  }, [machines, products, purchases, restockHistory, maintenances, fixedCosts, trackedSpirals, dosagePresets, activePeriod, monthlyClosures]);
+  }, [machines, products, purchases, restockHistory, maintenances, fixedCosts, trackedSpirals, dosagePresets, activePeriod, monthlyClosures, timeClockEntries, activeTimeClock]);
 
   const canUndo = undoStack.length > 0;
   const lastActionName = undoStack[0]?.actionName || null;
@@ -4119,6 +4391,15 @@ export const VendingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         openAccountingPeriod,
         closeAccountingMonth,
         reopenLastClosedMonth,
+        timeClockEntries,
+        activeTimeClock,
+        clockIn,
+        clockOut,
+        cancelActiveClock,
+        updateActiveClockNotes,
+        addManualTimeClockEntry,
+        updateTimeClockEntry,
+        deleteTimeClockEntry,
       }}
     >
       {children}

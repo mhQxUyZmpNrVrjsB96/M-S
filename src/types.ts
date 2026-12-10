@@ -428,3 +428,23 @@ export interface MonthEndMachineClosingInput {
   notes?: string;
 }
 
+export type TimeClockOperator = 'sara' | 'mattia' | 'insieme';
+
+export interface ActiveTimeClockSession {
+  id: string;
+  operator: TimeClockOperator;
+  startTime: string; // ISO timestamp
+  notes?: string;
+}
+
+export interface TimeClockEntry {
+  id: string;
+  operator: TimeClockOperator;
+  startTime: string; // ISO timestamp
+  endTime: string; // ISO timestamp
+  durationMinutes: number; // Durata effettiva (es. 2h Insieme = 120 min)
+  notes?: string;
+  createdAt: string; // ISO timestamp
+}
+
+

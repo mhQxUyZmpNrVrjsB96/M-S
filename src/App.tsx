@@ -16,6 +16,7 @@ import { SpiralsFinancialMonitor } from './components/SpiralsFinancialMonitor';
 import { AnalyticsDashboard } from './components/AnalyticsDashboard';
 import { FixedCostsManager } from './components/FixedCostsManager';
 import { MonthlyClosureView } from './components/MonthlyClosureView';
+import { TimeClockManager } from './components/TimeClockManager';
 import { MobileAppLayout } from './components/mobile/MobileAppLayout';
 import { TabletAppLayout } from './components/tablet/TabletAppLayout';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -107,6 +108,7 @@ function MainLayout() {
         {currentTab === 'analytics' && <AnalyticsDashboard />}
         {currentTab === 'fixed_costs' && <FixedCostsManager />}
         {currentTab === 'monthly_closure' && <MonthlyClosureView />}
+        {currentTab === 'time_clock' && <TimeClockManager />}
         {currentTab === 'products' && <ProductCatalog />}
         {currentTab === 'expirations' && <ExpirationsManager onNavigateToPurchases={() => setCurrentTab('purchases')} />}
       </MidnightDesktopShell>

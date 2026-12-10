@@ -18,6 +18,7 @@ import {
   Wrench,
   ChevronRight,
   RotateCcw,
+  Clock,
 } from 'lucide-react';
 import { NavTab } from '../Navbar';
 import { useVending } from '../../context/VendingContext';
@@ -65,6 +66,7 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
     exportSalesCSV,
     resetAllDataToZero,
     activePeriod,
+    activeTimeClock,
   } = useVending();
 
   const expirySummary = useMemo(
@@ -160,6 +162,17 @@ export const MobileMoreDrawer: React.FC<MobileMoreDrawerProps> = ({
       icon: Wallet,
       iconBg: 'bg-emerald-500/15',
       iconColor: 'text-emerald-400',
+    },
+    {
+      id: 'time_clock',
+      title: 'Timbrature & Ore',
+      subtitle: activeTimeClock
+        ? 'Timbratura attiva in corso · Tocca per aprire il registro'
+        : 'Registro presenze, medie giornaliere e ore (Sara, Mattia, Insieme)',
+      icon: Clock,
+      iconBg: activeTimeClock ? 'bg-emerald-500/20' : 'bg-sky-500/15',
+      iconColor: activeTimeClock ? 'text-emerald-300' : 'text-sky-300',
+      highlight: activeTimeClock ? 'emerald' : undefined,
     },
   ];
 

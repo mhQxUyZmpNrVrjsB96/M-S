@@ -43,6 +43,8 @@ import { SpiralsFinancialMonitor } from '../SpiralsFinancialMonitor';
 import { AnalyticsDashboard } from '../AnalyticsDashboard';
 import { FixedCostsManager } from '../FixedCostsManager';
 import { MonthlyClosureView } from '../MonthlyClosureView';
+import { TimeClockManager } from '../TimeClockManager';
+import { QuickTimeClockBar } from '../QuickTimeClockBar';
 import { BackupRestoreModal } from '../BackupRestoreModal';
 import { SupabaseSyncModal } from '../common/SupabaseSyncModal';
 
@@ -102,7 +104,8 @@ export const TabletAppLayout: React.FC<TabletAppLayoutProps> = ({
     lastCloudSync,
     isCloudSyncing,
     cloudConflict,
-    activePeriod
+    activePeriod,
+    activeTimeClock
   } = useVending();
 
   const formattedSyncTime = (() => {
@@ -460,6 +463,9 @@ export const TabletAppLayout: React.FC<TabletAppLayoutProps> = ({
                 </div>
               )}
             </div>
+
+            {/* Tasto Timbrature in alto a destra con menu a tendina */}
+            <QuickTimeClockBar onOpenLog={() => onSelectTab('time_clock')} />
           </div>
         </div>
 
@@ -647,6 +653,7 @@ export const TabletAppLayout: React.FC<TabletAppLayoutProps> = ({
         {currentTab === 'analytics' && <AnalyticsDashboard />}
         {currentTab === 'fixed_costs' && <FixedCostsManager />}
         {currentTab === 'monthly_closure' && <MonthlyClosureView />}
+        {currentTab === 'time_clock' && <TimeClockManager />}
         {currentTab === 'products' && <ProductCatalog />}
         {currentTab === 'expirations' && <ExpirationsManager onNavigateToPurchases={() => onSelectTab('purchases')} />}
       </main>
@@ -739,6 +746,30 @@ export const TabletAppLayout: React.FC<TabletAppLayoutProps> = ({
                   <div>
                     <span className="text-xs font-bold text-white block">Costi Fissi &amp; Utile Reale</span>
                     <span className="text-3xs text-stone-400">Affitti, bollette, assicurazioni ed ammortamenti</span>
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectTab('time_clock');
+                  setIsSecondaryDrawerOpen(false);
+                }}
+                className="flex items-center justify-between p-3 rounded-xl bg-stone-950/70 border border-stone-800 hover:border-sky-500 text-left transition-colors cursor-pointer"
+              >
+                <div className="flex items-center space-x-3">
+                  <Clock className="w-5 h-5 text-sky-400" />
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-white block">Timbrature &amp; Ore</span>
+                      {activeTimeClock && (
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                          Attiva
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-3xs text-stone-400">Registro ore in negozio: Sara, Mattia e Insieme</span>
                   </div>
                 </div>
               </button>

@@ -23,6 +23,8 @@ import { SpiralsFinancialMonitor } from '../SpiralsFinancialMonitor';
 import { AnalyticsDashboard } from '../AnalyticsDashboard';
 import { FixedCostsManager } from '../FixedCostsManager';
 import { MonthlyClosureView } from '../MonthlyClosureView';
+import { TimeClockManager } from '../TimeClockManager';
+import { QuickTimeClockBar } from '../QuickTimeClockBar';
 
 interface MobileAppLayoutProps {
   currentTab: NavTab;
@@ -36,6 +38,7 @@ const TAB_TITLES: Record<NavTab, string> = {
   stock: 'Distributori',
   warehouse: 'Magazzino',
   monthly_closure: 'Chiusura Mese',
+  time_clock: 'Timbrature & Ore',
   expirations: 'Scadenze Lotti',
   spirals_monitor: 'Spirali & Cassetti',
   maintenance: 'Manutenzioni',
@@ -189,12 +192,14 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
             <button
               type="button"
               onClick={handleSaveNow}
-              className="h-10 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
+              className="h-10 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95 transition-transform"
               title="Salva subito tutti i dati"
             >
               <Save className="w-4 h-4 shrink-0" />
-              <span>Salva</span>
+              <span className="hidden xs:inline">Salva</span>
             </button>
+
+            <QuickTimeClockBar compact onOpenLog={() => onSelectTab('time_clock')} />
           </div>
         </div>
       </header>
@@ -271,6 +276,11 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
         {currentTab === 'monthly_closure' && (
           <div className="space-y-4">
             <MonthlyClosureView />
+          </div>
+        )}
+        {currentTab === 'time_clock' && (
+          <div className="space-y-4">
+            <TimeClockManager />
           </div>
         )}
         {currentTab === 'products' && (

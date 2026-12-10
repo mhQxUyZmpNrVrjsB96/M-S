@@ -46,6 +46,7 @@ export type NavTab =
   | 'analytics'
   | 'fixed_costs'
   | 'monthly_closure'
+  | 'time_clock'
   | 'products' 
   | 'expirations';
 
@@ -123,6 +124,14 @@ const FINANZA_TABS: { id: NavTab; label: string; shortLabel: string; description
     description: 'Inventario fine mese, vendite complete e storico mensile',
     icon: CalendarCheck,
     iconColor: 'text-amber-400',
+  },
+  {
+    id: 'time_clock',
+    label: 'Timbrature & Ore',
+    shortLabel: 'Timbrature & Ore',
+    description: 'Registro presenze e ore in negozio (Sara, Mattia, Insieme)',
+    icon: Clock,
+    iconColor: 'text-sky-400',
   },
 ];
 

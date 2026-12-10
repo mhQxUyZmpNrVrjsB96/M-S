@@ -36,6 +36,7 @@ import { NavTab } from './Navbar';
 import { getExpirySummary } from '../utils/expiryUtils';
 import { BackupRestoreModal } from './BackupRestoreModal';
 import { SupabaseSyncModal } from './common/SupabaseSyncModal';
+import { QuickTimeClockBar } from './QuickTimeClockBar';
 
 interface MidnightDesktopShellProps {
   currentTab: NavTab;
@@ -56,6 +57,7 @@ const TAB_LABELS: Record<NavTab, string> = {
   analytics: 'Statistiche & Grafici',
   fixed_costs: 'Costi Fissi & Utile Reale',
   monthly_closure: 'Apertura & Chiusura Mese',
+  time_clock: 'Timbrature & Ore',
   spirals_monitor: 'Spirali & Cassetti',
   maintenance: 'Manutenzioni',
 };
@@ -68,6 +70,7 @@ interface SidebarSection {
     icon: React.ComponentType<{ className?: string }>;
     badge?: number;
     badgeTone?: 'rose' | 'amber';
+    isLive?: boolean;
   }[];
 }
 
@@ -99,6 +102,7 @@ export const MidnightDesktopShell: React.FC<MidnightDesktopShellProps> = ({
     isCloudSyncing,
     cloudConflict,
     activePeriod,
+    activeTimeClock,
   } = useVending();
 
   const formattedSyncTime = useMemo(() => {
@@ -193,6 +197,12 @@ export const MidnightDesktopShell: React.FC<MidnightDesktopShellProps> = ({
         { id: 'analytics', label: 'Statistiche', icon: PieChart },
         { id: 'fixed_costs', label: 'Costi Fissi', icon: Wallet },
         { id: 'monthly_closure', label: 'Chiusura Mese', icon: CalendarCheck },
+        {
+          id: 'time_clock',
+          label: 'Timbrature & Ore',
+          icon: Clock,
+          isLive: Boolean(activeTimeClock),
+        },
       ],
     },
     {
@@ -289,6 +299,12 @@ export const MidnightDesktopShell: React.FC<MidnightDesktopShellProps> = ({
                         }`}
                       >
                         {item.badge}
+                      </span>
+                    )}
+                    {item.isLive && (
+                      <span className="relative flex h-2.5 w-2.5 shrink-0" title="Timbratura attiva in corso">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
                       </span>
                     )}
                   </button>
@@ -723,6 +739,9 @@ export const MidnightDesktopShell: React.FC<MidnightDesktopShellProps> = ({
                 <PackagePlus className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline">Ricarica Veloce</span>
               </button>
+
+              {/* Tasto Timbrature in alto a destra con menu a tendina */}
+              <QuickTimeClockBar onOpenLog={() => handleSelectNav('time_clock')} />
             </div>
           </header>
 

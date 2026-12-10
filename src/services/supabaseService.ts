@@ -10,6 +10,8 @@ import {
   CoffeeDosagePreset,
   AccountingPeriod,
   MonthlyClosureReport,
+  TimeClockEntry,
+  ActiveTimeClockSession,
 } from '../types';
 
 export interface FullVendingData {
@@ -23,6 +25,8 @@ export interface FullVendingData {
   dosagePresets: CoffeeDosagePreset[];
   activePeriod?: AccountingPeriod;
   monthlyClosures?: MonthlyClosureReport[];
+  timeClockEntries?: TimeClockEntry[];
+  activeTimeClock?: ActiveTimeClockSession | null;
   lastUpdated?: string;
 }
 
@@ -514,6 +518,15 @@ export async function fetchFullDatabaseFromSupabase(): Promise<{
             monthlyClosures: Array.isArray(snap.monthlyClosures)
               ? snap.monthlyClosures
               : undefined,
+            timeClockEntries: Array.isArray(snap.timeClockEntries)
+              ? snap.timeClockEntries
+              : undefined,
+            activeTimeClock:
+              snap.activeTimeClock && typeof snap.activeTimeClock.startTime === 'string'
+                ? snap.activeTimeClock
+                : snap.activeTimeClock === null
+                  ? null
+                  : undefined,
             lastUpdated: snapshotRow.updated_at || new Date().toISOString(),
           },
           source: 'snapshot',
@@ -790,6 +803,8 @@ export async function pushFullDatabaseToSupabase(
           dosagePresets: data.dosagePresets,
           activePeriod: data.activePeriod,
           monthlyClosures: data.monthlyClosures || [],
+          timeClockEntries: data.timeClockEntries || [],
+          activeTimeClock: data.activeTimeClock ?? null,
         },
         updated_at: timestamp,
       });
